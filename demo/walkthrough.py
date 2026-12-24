@@ -1,6 +1,6 @@
 """Build walkthrough.html from the real reports of a demo run: every number on the page comes from a gear.
 
-    python3 walkthrough.py   (from backlot/demo/)
+python3 walkthrough.py   (from backlot/demo/)
 """
 
 from __future__ import annotations
@@ -15,8 +15,12 @@ SERIES = HERE / "lab/puntata/serie/low-signal"
 EPISODE = HERE / "lab/puntata/episodi/EP-001_static"
 CHOSEN = {"S06-B04": 2}
 ROUTE_LABEL = {"codice": "codice · rig SVG", "previz": "previz · Blender → restyle"}
-DRIFT_LABEL = {"length": "durata diversa dal copione", "not-built": "non ancora costruito",
-               "render-length": "render più corto dello shot", "not-rendered": "non ancora renderizzato"}
+DRIFT_LABEL = {
+    "length": "durata diversa dal copione",
+    "not-built": "non ancora costruito",
+    "render-length": "render più corto dello shot",
+    "not-rendered": "non ancora renderizzato",
+}
 # How open each Rhubarb-style mouth shape is, 0 closed .. 1 wide.
 MOUTH_OPEN = {"X": 0.05, "A": 0.1, "B": 0.35, "C": 0.6, "D": 1.0, "E": 0.7, "F": 0.3, "G": 0.25, "H": 0.5}
 
@@ -34,10 +38,14 @@ def finding_cards(findings: list[dict], kind: str) -> str:
         return '<div class="ok-card">Nessun problema trovato.</div>'
     cards = []
     for f in findings:
-        where = f.get("shot") or (f"scena {f['scene']}, riga {f['line']}" if "scene" in f else f"ep {f.get('episode', '')}")
-        quote = f'<q>{escape(f["quote"])}</q>' if f.get("quote") else ""
-        cards.append(f'<div class="err-card {kind}"><b>{escape(f["rule"])}</b><span>{escape(str(where))}</span>'
-                     f'{quote}<p>{escape(f["message"])}</p></div>')
+        where = f.get("shot") or (
+            f"scena {f['scene']}, riga {f['line']}" if "scene" in f else f"ep {f.get('episode', '')}"
+        )
+        quote = f"<q>{escape(f['quote'])}</q>" if f.get("quote") else ""
+        cards.append(
+            f'<div class="err-card {kind}"><b>{escape(f["rule"])}</b><span>{escape(str(where))}</span>'
+            f"{quote}<p>{escape(f['message'])}</p></div>"
+        )
     return "".join(cards)
 
 
@@ -45,10 +53,14 @@ def story_section() -> str:
     bible, arc = load(SERIES / "bible.json"), load(SERIES / "arc.json")
     eps = "".join(
         f'<li><b>Ep {e["n"]} · {escape(e["day"])}</b><span class="batt">{escape(e["battery"])}</span>'
-        f'<p>{escape(e["synopsis"])}</p><em>{escape(e["cliffhanger"])}</em></li>' for e in arc["episodes"])
+        f"<p>{escape(e['synopsis'])}</p><em>{escape(e['cliffhanger'])}</em></li>"
+        for e in arc["episodes"]
+    )
     rules = "".join(f"<li>{escape(r)}</li>" for r in bible["world_rules"])
-    cast = "".join(f'<li><b>{escape(k)}</b> · voce <code>{escape(c["voice"])}</code> — {escape(c["role"])}</li>'
-                   for k, c in bible["characters"].items())
+    cast = "".join(
+        f"<li><b>{escape(k)}</b> · voce <code>{escape(c['voice'])}</code> — {escape(c['role'])}</li>"
+        for k, c in bible["characters"].items()
+    )
     return f"""
 <section id="storia"><h2><span>0</span> La storia</h2>
 <p class="lead">«{escape(bible["theme"])}» — una radio pirata in una città allagata. Scritta per questa prova:
@@ -70,11 +82,18 @@ Le regole sono gratuite e istantanee; il giudice LLM (facoltativo, a chiave) qui
 
 def chekhov_section() -> str:
     v1, v2 = load(OUT / "2-chekhov-v1.json"), load(OUT / "2-chekhov-v2.json")
-    fixes = [("12% → 8%", "12% → 9%", "la batteria sullo schermo segue l'arco"),
-             ("voce am_michael", "voce am_adam", "Teo parla con la voce della bible"),
-             ("«Play this one for my brother»", "«Play the song for my brother»",
-              "il teaser di S01 viene ripagato parola per parola")]
-    rows = "".join(f"<tr><td><s>{escape(a)}</s></td><td>{escape(b)}</td><td>{escape(c)}</td></tr>" for a, b, c in fixes)
+    fixes = [
+        ("12% → 8%", "12% → 9%", "la batteria sullo schermo segue l'arco"),
+        ("voce am_michael", "voce am_adam", "Teo parla con la voce della bible"),
+        (
+            "«Play this one for my brother»",
+            "«Play the song for my brother»",
+            "il teaser di S01 viene ripagato parola per parola",
+        ),
+    ]
+    rows = "".join(
+        f"<tr><td><s>{escape(a)}</s></td><td>{escape(b)}</td><td>{escape(c)}</td></tr>" for a, b, c in fixes
+    )
     return f"""
 <section id="chekhov"><h2><span>2</span> Chekhov <small>controlla che la storia mantenga le sue promesse</small></h2>
 <p class="lead">«Se nel primo atto c'è un fucile, nel terzo deve sparare.» Confronta copione, bible e arco:
@@ -102,18 +121,28 @@ def shotcaller_section() -> str:
         src = by_id[s["id"]]
         width = (src["t"][1] - src["t"][0]) / total * 100
         flag = " drift" if s["id"] in drift else ""
-        strip.append(f'<a href="#c-{s["id"]}" class="seg {s["route"]}{flag}" style="width:{width:.2f}%">{s["id"]}</a>')
+        strip.append(
+            f'<a href="#c-{s["id"]}" class="seg {s["route"]}{flag}" style="width:{width:.2f}%">{s["id"]}</a>'
+        )
         clip = render_for(s["id"])
-        media = (f'<video src="{rel(clip)}" muted loop autoplay playsinline></video><small>{clip.name}</small>'
-                 if clip else '<div class="noclip">nessun render</div>')
-        badges = "".join(f'<li>⚠ {escape(DRIFT_LABEL.get(d["kind"], d["kind"]))}<br><small>{escape(d["message"])}</small></li>'
-                         for d in drift.get(s["id"], [])) or "<li class='okline'>✓ copione = costruito = render</li>"
+        media = (
+            f'<video src="{rel(clip)}" muted loop autoplay playsinline></video><small>{clip.name}</small>'
+            if clip
+            else '<div class="noclip">nessun render</div>'
+        )
+        badges = (
+            "".join(
+                f"<li>⚠ {escape(DRIFT_LABEL.get(d['kind'], d['kind']))}<br><small>{escape(d['message'])}</small></li>"
+                for d in drift.get(s["id"], [])
+            )
+            or "<li class='okline'>✓ copione = costruito = render</li>"
+        )
         reasons = ", ".join(escape(r) for r in s["reasons"])
-        cards.append(f"""<article id="c-{s['id']}" class="shot {s['route']}"><div class="media">{media}</div>
-<div><h4>{s['id']} · <span class="route">{ROUTE_LABEL[s['route']]}</span></h4>
-<p class="act">{escape(src['action'])}</p><p class="cam">camera: {escape(src.get('camera', ''))}</p>
+        cards.append(f"""<article id="c-{s["id"]}" class="shot {s["route"]}"><div class="media">{media}</div>
+<div><h4>{s["id"]} · <span class="route">{ROUTE_LABEL[s["route"]]}</span></h4>
+<p class="act">{escape(src["action"])}</p><p class="cam">camera: {escape(src.get("camera", ""))}</p>
 <p class="why">perché: {reasons}</p>
-<p class="dur">copione {s['planned_s']} s · costruito {s['built_s'] if s['built_s'] is not None else '—'} s</p>
+<p class="dur">copione {s["planned_s"]} s · costruito {s["built_s"] if s["built_s"] is not None else "—"} s</p>
 <ul class="drift">{badges}</ul></div></article>""")
     return f"""
 <section id="shotcaller"><h2><span>3</span> Shot Caller <small>decide come girare ogni inquadratura</small></h2>
@@ -128,15 +157,21 @@ In questa demo gli shot sono segnaposto con la sola durata e i render sono retta
 
 
 def mouth_strip(cues: list[dict], duration: float) -> str:
-    return "".join(f'<i style="width:{(c["end"] - c["start"]) / duration * 100:.2f}%;'
-                   f'--o:{MOUTH_OPEN.get(c["value"], 0.3)}" title="{c["value"]}"></i>' for c in cues)
+    return "".join(
+        f'<i style="width:{(c["end"] - c["start"]) / duration * 100:.2f}%;'
+        f'--o:{MOUTH_OPEN.get(c["value"], 0.3)}" title="{c["value"]}"></i>'
+        for c in cues
+    )
 
 
 def taketwo_section() -> str:
     takes = load(EPISODE / "audio/takes/takes.json")
     plan = {s["id"]: s for s in load(OUT / "3-shotplan.json")["shots"]}
-    voci = {r.split("|")[1].strip(): r.split("|")[5].strip() for r in (EPISODE / "VOCI.md").read_text().splitlines()
-            if r.startswith("| S")}
+    voci = {
+        r.split("|")[1].strip(): r.split("|")[5].strip()
+        for r in (EPISODE / "VOCI.md").read_text().splitlines()
+        if r.startswith("| S")
+    }
     blocks = []
     for line in dict.fromkeys(t["line"] for t in takes):
         shot = plan[line.split("-")[0]]
@@ -145,12 +180,14 @@ def taketwo_section() -> str:
         for t in (x for x in takes if x["line"] == line):
             pct = min(t["seconds"] / length * 100, 100)
             chosen = CHOSEN.get(line) == t["n"]
-            rows.append(f"""<div class="take{' chosen' if chosen else ''}{'' if t['fits'] else ' nofit'}">
-<b>take {t['n']}</b><span>{t['speed']}×</span>
-<audio controls preload="none" src="{rel(EPISODE / 'audio/takes' / t['wav'])}"></audio>
+            rows.append(f"""<div class="take{" chosen" if chosen else ""}{"" if t["fits"] else " nofit"}">
+<b>take {t["n"]}</b><span>{t["speed"]}×</span>
+<audio controls preload="none" src="{rel(EPISODE / "audio/takes" / t["wav"])}"></audio>
 <div class="fit"><div style="width:{pct:.1f}%"></div><em style="left:{max(0, (length - 0.4) / length * 100):.1f}%"></em></div>
-<span>{t['seconds']} s / {length} s {'✓' if t['fits'] else '✗ niente respiro'}</span>{'<strong>scelta</strong>' if chosen else ''}</div>""")
-        blocks.append(f'<div class="line"><h4>{line} · <q>{escape(voci.get(line, ""))}</q></h4>{"".join(rows)}</div>')
+<span>{t["seconds"]} s / {length} s {"✓" if t["fits"] else "✗ niente respiro"}</span>{"<strong>scelta</strong>" if chosen else ""}</div>""")
+        blocks.append(
+            f'<div class="line"><h4>{line} · <q>{escape(voci.get(line, ""))}</q></h4>{"".join(rows)}</div>'
+        )
     cues = load(EPISODE / "audio/S06-B04.bocche.json")
     return f"""
 <section id="taketwo"><h2><span>4</span> Take Two <small>registra più take, lei sceglie</small></h2>
@@ -159,11 +196,11 @@ mostra quanto della durata dello shot occupa la take; la linea verticale è il m
 {"".join(blocks)}
 <div class="panel lips"><h3>Dopo la scelta: <code>taketwo pick … S06-B04 2</code></h3>
 <p>La take diventa <code>audio/S06-B04.wav</code> e il lip-sync di Puntata calcola le bocche
-(<code>S06-B04.bocche.json</code>, {len(cues['mouthCues'])} forme in {cues['duration']:.2f} s). Premi play: la bocca segue la voce.</p>
+(<code>S06-B04.bocche.json</code>, {len(cues["mouthCues"])} forme in {cues["duration"]:.2f} s). Premi play: la bocca segue la voce.</p>
 <div class="mouthbox"><svg viewBox="0 0 120 80"><ellipse id="mouth" cx="60" cy="40" rx="34" ry="3"/></svg>
-<div><audio id="lipaudio" controls src="{rel(EPISODE / 'audio/S06-B04.wav')}"></audio>
-<div class="cues">{mouth_strip(cues['mouthCues'], cues['duration'])}</div></div></div></div>
-<script>const CUES={json.dumps(cues['mouthCues'])},OPEN={json.dumps(MOUTH_OPEN)};
+<div><audio id="lipaudio" controls src="{rel(EPISODE / "audio/S06-B04.wav")}"></audio>
+<div class="cues">{mouth_strip(cues["mouthCues"], cues["duration"])}</div></div></div></div>
+<script>const CUES={json.dumps(cues["mouthCues"])},OPEN={json.dumps(MOUTH_OPEN)};
 const a=document.getElementById('lipaudio'),m=document.getElementById('mouth');
 function tick(){{const c=CUES.find(c=>a.currentTime>=c.start&&a.currentTime<c.end);m.setAttribute('ry',3+30*(c?OPEN[c.value]??.3:0.05));
 if(!a.paused)requestAnimationFrame(tick)}}a.addEventListener('play',tick);a.addEventListener('seeked',tick);</script>
@@ -171,12 +208,14 @@ if(!a.paused)requestAnimationFrame(tick)}}a.addEventListener('play',tick);a.addE
 
 
 def backlot_section() -> str:
-    run_dir = sorted((OUT / "runs/ep01").iterdir())[-1]
+    run_dir = max((OUT / "runs/ep01").iterdir())
     run = load(run_dir / "run.json")
     what = {"continuity": "Chekhov · cancello", "shot-plan": "Shot Caller", "voice-takes": "Take Two"}
-    steps = "".join(f'<li class="{"ok" if s["code"] == 0 else "ko"}"><b>{what[s["stage"]]}</b>'
-                    f'<span>{"ok" if s["code"] == 0 else "exit " + str(s["code"])}</span><code>{s["report"]}</code></li>'
-                    for s in run["stages"])
+    steps = "".join(
+        f'<li class="{"ok" if s["code"] == 0 else "ko"}"><b>{what[s["stage"]]}</b>'
+        f"<span>{'ok' if s['code'] == 0 else 'exit ' + str(s['code'])}</span><code>{s['report']}</code></li>"
+        for s in run["stages"]
+    )
     return f"""
 <section id="backlot"><h2><span>5</span> Backlot <small>un comando, tutta la catena</small></h2>
 <p class="lead">Quello che sopra ho fatto a mano, Backlot lo fa in un colpo e conserva ogni report in
@@ -231,15 +270,23 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;color:#ffd79a}
 
 
 def page() -> str:
-    chain = ' <i>→</i> '.join(f'<a href="#{a}">{n}</a>' for a, n in [
-        ("storia", "storia"), ("redpen", "Red Pen"), ("chekhov", "Chekhov"), ("shotcaller", "Shot Caller"),
-        ("taketwo", "Take Two"), ("backlot", "Backlot")])
+    chain = " <i>→</i> ".join(
+        f'<a href="#{a}">{n}</a>'
+        for a, n in [
+            ("storia", "storia"),
+            ("redpen", "Red Pen"),
+            ("chekhov", "Chekhov"),
+            ("shotcaller", "Shot Caller"),
+            ("taketwo", "Take Two"),
+            ("backlot", "Backlot"),
+        ]
+    )
     return f"""<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LOW SIGNAL · gli ingranaggi al lavoro</title><style>{CSS}</style></head><body>
 <header><h1>LOW <b>SIGNAL</b></h1><p>Una storia nuova, scritta per collaudare gli ingranaggi di ZANZŌ. Segua l'episodio 1
 dalla pagina al microfono: a ogni tappa, cosa fa l'ingranaggio, cosa ha trovato e cosa resta a lei.</p>
 <div class="chain">{chain} <i>→ Puntata render</i></div></header>
-<nav>{chain.replace(' <i>→</i> ', '')}</nav>
+<nav>{chain.replace(" <i>→</i> ", "")}</nav>
 {story_section()}{redpen_section()}{chekhov_section()}{shotcaller_section()}{taketwo_section()}{backlot_section()}
 </body></html>"""
 

@@ -21,6 +21,8 @@ packages = ["src/backlot"]
 
 [tool.ruff]
 line-length = 110
+extend-exclude = ["demo/lab"]
 
 [tool.pytest.ini_options]
 addopts = "--cov=backlot --cov-report=term-missing"
+testpaths = ["tests"]
