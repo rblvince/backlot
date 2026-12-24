@@ -1,0 +1,34 @@
+# One Backlot run per episode. Change args (episode number) and metadata.name per run.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: backlot-ep02
+  labels: {app: backlot, episode: "2"}
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: {app: backlot}
+    spec:
+      restartPolicy: Never
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, fsGroup: 1000}
+      containers:
+        - name: backlot
+          image: backlot:0.1.0
+          imagePullPolicy: IfNotPresent
+          args: ["2", "--no-gate"]
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: series, mountPath: /lab/puntata, readOnly: true}
+            - {name: runs, mountPath: /runs}
+      volumes:
+        - name: series
+          persistentVolumeClaim: {claimName: puntata-series, readOnly: true}
+        - name: runs
+          persistentVolumeClaim: {claimName: backlot-runs}

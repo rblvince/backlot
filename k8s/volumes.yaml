@@ -1,0 +1,16 @@
+# Series data (read-only) and run reports for the Backlot Job.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: puntata-series
+spec:
+  accessModes: [ReadOnlyMany]
+  resources: {requests: {storage: 2Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backlot-runs
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}

@@ -1,0 +1,13 @@
+# Context is the lab root: send only the gears the image needs.
+*
+!chekhov/package.json
+!chekhov/src
+!shot-caller/pyproject.toml
+!shot-caller/uv.lock
+!shot-caller/.python-version
+!shot-caller/src
+!backlot/pyproject.toml
+!backlot/uv.lock
+!backlot/.python-version
+!backlot/src
+**/__pycache__
