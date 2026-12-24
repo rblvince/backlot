@@ -66,3 +66,12 @@ def test_cli_runs_and_reports(lab, tmp_path, capsys):
     assert "run ok" in capsys.readouterr().out
     assert main(["run", "7", "--lab", str(lab)], runner=lambda s: (0, "")) == 2
     assert main(["run", "2", "--lab", str(lab), "--runs", str(tmp_path / "r2")], runner=lambda s: (1, "")) == 1
+
+
+def test_cli_targets_another_series(lab, tmp_path):
+    seen = []
+    rc = main(["run", "2", "--lab", str(lab), "--series", "low-signal", "--runs", str(tmp_path / "r")],
+              runner=lambda s: seen.append(s.argv) or (0, ""))
+    assert rc == 0
+    assert seen[0][2].endswith("serie/low-signal")
+    assert "serie/low-signal/episodes/ep02/script.json" in seen[1][4]

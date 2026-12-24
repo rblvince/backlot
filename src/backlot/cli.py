@@ -1,4 +1,4 @@
-"""backlot run <episode-number> [--lab DIR] [--voices] [--no-gate] [--runs DIR]
+"""backlot run <episode-number> [--lab DIR] [--series NAME] [--voices] [--no-gate] [--runs DIR]
 
 Continuity (Chekhov) gates the run, then the shot plan (Shot Caller), then, with --voices, the takes (Take Two).
 Rendering stays in Puntata (npm run render): Backlot prepares and checks what goes into it."""
@@ -22,11 +22,12 @@ def main(argv: list[str] | None = None, runner=None) -> int:
     run.add_argument("--lab", type=Path, default=DEFAULT_LAB, help="folder that holds puntata/, chekhov/, ...")
     run.add_argument("--runs", type=Path, default=Path("runs"))
     run.add_argument("--voices", action="store_true", help="also record Take Two takes (local Kokoro, minutes)")
+    run.add_argument("--series", default=Paths.series, help="folder under puntata/serie/")
     run.add_argument("--no-gate", action="store_true", help="keep going when continuity has errors")
     args = p.parse_args(argv)
     run_dir = args.runs / f"ep{args.episode:02d}" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     try:
-        chain = stages(Paths(args.lab), args.episode, run_dir.resolve(), voices=args.voices, gate=not args.no_gate)
+        chain = stages(Paths(args.lab, args.series), args.episode, run_dir.resolve(), voices=args.voices, gate=not args.no_gate)
     except FileNotFoundError as error:
         print(f"backlot: {error}", file=sys.stderr)
         return 2

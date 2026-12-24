@@ -1,0 +1,24 @@
+{
+  "errors": 3,
+  "findings": [
+    {
+      "rule": "arc-vs-script-battery",
+      "severity": "error",
+      "episode": 1,
+      "message": "the script shows 12% -> 8% (1 message(s)), the arc plans 12% -> 9%"
+    },
+    {
+      "rule": "teaser-unpaid",
+      "severity": "error",
+      "episode": 1,
+      "shot": "S01",
+      "message": "teaser \"Play the song for my bro…\" is never shown in full later in the episode"
+    },
+    {
+      "rule": "voice-mismatch",
+      "severity": "error",
+      "episode": 1,
+      "message": "B02: teo speaks with am_michael, the bible says am_adam"
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOW SIGNAL · gli ingranaggi al lavoro</title><style>
+:root{--ink:#f3e9d8;--dim:#a99f92;--bg:#0f1420;--panel:#171e2e;--line:#263049;--amber:#ffb347;--red:#ff6b6b;--green:#5fd39a;--previz:#b18cff;--codice:#4fc3f7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-serif,Georgia,serif}
+header{padding:56px 8vw 32px;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 20% 0,#2a2140,transparent 60%)}
+header h1{font:700 clamp(2.4rem,6vw,4.6rem)/1 ui-monospace,Menlo,monospace;margin:0;letter-spacing:-.02em}
+header h1 b{color:var(--amber);text-shadow:0 0 18px #ffb34788}header p{color:var(--dim);max-width:60ch}
+nav{position:sticky;top:0;z-index:5;display:flex;gap:4px;padding:10px 8vw;background:#0f1420ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);font:13px ui-monospace,Menlo,monospace;overflow-x:auto}
+nav a{color:var(--ink);text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:99px;white-space:nowrap}nav a:hover{border-color:var(--amber);color:var(--amber)}
+section{padding:48px 8vw;border-bottom:1px solid var(--line)}
+h2{font:700 1.8rem ui-monospace,Menlo,monospace;margin:0 0 8px}h2 span{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;background:var(--amber);color:#111;margin-right:10px;font-size:.8em}
+h2 small{font:italic 400 1rem ui-serif,Georgia,serif;color:var(--dim);margin-left:8px}h3{font:600 .95rem ui-monospace,Menlo,monospace;color:var(--amber)}
+.lead{max-width:75ch;color:#d9cfbf}.you{border-left:3px solid var(--amber);padding:6px 14px;background:#ffb34712;max-width:80ch}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+.arc li{margin-bottom:10px}.arc p{margin:2px 0;color:var(--dim)}.arc em{color:var(--amber)}.batt{float:right;font:12px ui-monospace,monospace;background:#000;color:var(--green);padding:2px 8px;border-radius:4px}
+.beforeafter{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:start}.arrow{align-self:center;color:var(--amber);font:14px ui-monospace,monospace}
+.err-card{background:#2a1620;border:1px solid #5a2a35;border-radius:10px;padding:10px 14px;margin:8px 0}.err-card b{color:var(--red);font:600 13px ui-monospace,monospace}
+.err-card span{float:right;color:var(--dim);font:12px ui-monospace,monospace}.err-card q{display:block;font-style:italic;background:#ff6b6b22;padding:2px 6px;margin:4px 0}.err-card p{margin:4px 0 0}
+.ok-card{background:#13281f;border:1px solid #275a40;color:var(--green);border-radius:10px;padding:14px;font:600 14px ui-monospace,monospace}
+.red{color:var(--red)}.green{color:var(--green)}.fix{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}.fix td,.fix th{border-bottom:1px solid var(--line);padding:6px;text-align:left}.fix s{color:var(--red)}
+.strip{display:flex;height:48px;border-radius:8px;overflow:hidden;margin-top:18px}.seg{display:grid;place-items:center;color:#111;font:700 13px ui-monospace,monospace;text-decoration:none;border-right:2px solid var(--bg)}
+.seg.codice{background:var(--codice)}.seg.previz{background:var(--previz)}.seg.drift{background-image:repeating-linear-gradient(45deg,transparent 0 6px,#0004 6px 9px)}
+.ticks{display:flex;justify-content:space-between;color:var(--dim);font:12px ui-monospace,monospace}.c-codice{color:var(--codice)}.c-previz{color:var(--previz)}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;margin:18px 0}
+.shot{display:grid;grid-template-columns:90px 1fr;gap:12px;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--codice);border-radius:10px;padding:12px}
+.shot.previz{border-top-color:var(--previz)}.shot h4{margin:0;font:700 14px ui-monospace,monospace}.route{font-weight:400;color:var(--dim)}
+.media video,.noclip{width:90px;aspect-ratio:9/16;border-radius:6px;background:#000;display:grid;place-items:center;color:var(--dim);font:11px ui-monospace,monospace;text-align:center}.media small{font:10px ui-monospace,monospace;color:var(--dim)}
+.act{margin:4px 0}.cam,.why,.dur{margin:2px 0;font:12px ui-monospace,monospace;color:var(--dim)}.drift{list-style:none;padding:0;margin:6px 0 0;font-size:13px;color:var(--amber)}.okline{color:var(--green)}
+.line{margin:18px 0}.line h4{margin:0 0 6px;font:600 14px ui-monospace,monospace}.line q{font:italic 15px ui-serif,Georgia,serif;color:#d9cfbf}
+.take{display:grid;grid-template-columns:60px 46px 260px 1fr 150px 60px;gap:10px;align-items:center;padding:6px 10px;border-radius:8px;font:13px ui-monospace,monospace}
+.take audio{height:30px;width:100%}.take.chosen{background:#ffb3471c;outline:1px solid var(--amber)}.take strong{color:var(--amber)}.take.nofit span:last-of-type{color:var(--red)}
+.fit{position:relative;height:10px;background:#000;border-radius:5px}.fit div{height:100%;background:var(--green);border-radius:5px}.take.nofit .fit div{background:var(--red)}.fit em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--amber)}
+.lips{margin-top:22px}.mouthbox{display:grid;grid-template-columns:160px 1fr;gap:18px;align-items:center}.mouthbox svg{background:#f3d9c0;border-radius:50%;width:160px}#mouth{fill:#5a1a2a;transition:ry 40ms}
+.cues{display:flex;height:22px;margin-top:8px;border-radius:4px;overflow:hidden}.cues i{background:color-mix(in srgb,var(--amber) calc(var(--o)*100%),#222);border-right:1px solid var(--bg)}
+pre{background:#000;color:var(--green);padding:12px 16px;border-radius:8px;overflow-x:auto}
+.pipe{display:flex;gap:0;list-style:none;padding:0;flex-wrap:wrap}.pipe li{flex:1;min-width:180px;background:var(--panel);border:1px solid var(--line);padding:14px;position:relative}
+.pipe li.ok{border-top:4px solid var(--green)}.pipe li.ko{border-top:4px solid var(--red)}.pipe li b{display:block}.pipe li span{color:var(--green);font:600 13px ui-monospace,monospace}.pipe code{display:block;color:var(--dim);font-size:12px}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:20px;font:13px ui-monospace,monospace}.chain a{padding:8px 12px;border:1px solid var(--amber);border-radius:8px;color:var(--ink);text-decoration:none}.chain i{color:var(--dim)}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;color:#ffd79a}
+@media (max-width:900px){.grid2,.beforeafter{grid-template-columns:1fr}.take{grid-template-columns:1fr 1fr}.take audio{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){#mouth{transition:none}}
+</style></head><body>
+<header><h1>LOW <b>SIGNAL</b></h1><p>Una storia nuova, scritta per collaudare gli ingranaggi di ZANZŌ. Segua l'episodio 1
+dalla pagina al microfono: a ogni tappa, cosa fa l'ingranaggio, cosa ha trovato e cosa resta a lei.</p>
+<div class="chain"><a href="#storia">storia</a> <i>→</i> <a href="#redpen">Red Pen</a> <i>→</i> <a href="#chekhov">Chekhov</a> <i>→</i> <a href="#shotcaller">Shot Caller</a> <i>→</i> <a href="#taketwo">Take Two</a> <i>→</i> <a href="#backlot">Backlot</a> <i>→ Puntata render</i></div></header>
+<nav><a href="#storia">storia</a><a href="#redpen">Red Pen</a><a href="#chekhov">Chekhov</a><a href="#shotcaller">Shot Caller</a><a href="#taketwo">Take Two</a><a href="#backlot">Backlot</a></nav>
+
+<section id="storia"><h2><span>0</span> La storia</h2>
+<p class="lead">«Some messages are for the one who sends them.» — una radio pirata in una città allagata. Scritta per questa prova:
+la <b>bible</b> fissa le regole del mondo, l'<b>arco</b> la stagione, il <b>copione</b> l'episodio.</p>
+<div class="grid2"><div class="panel"><h3>Regole del mondo (bible.json)</h3><ul><li>Mira broadcasts from the old water tower, the only dry place left in town.</li><li>The transmitter battery sits at 12% and never charges. Each broadcast costs 3%.</li><li>Callers only get through after midnight, and only on 87.9.</li><li>Every caller asks for one song for someone else. Nobody ever asks for themselves.</li></ul><h3>Cast</h3><ul><li><b>mira</b> · voce <code>af_heart</code> — Runs LOW SIGNAL, a pirate station, alone.</li><li><b>teo</b> · voce <code>am_adam</code> — A caller with a fisherman&#x27;s voice and the sea in the line.</li></ul></div>
+<div class="panel"><h3>Arco della stagione (arc.json)</h3><ol class="arc"><li><b>Ep 1 · Static</b><span class="batt">12% -&gt; 9%</span><p>Mira&#x27;s first call of the night: an old fisherman wants a song for his brother, still out on the boat.</p><em>Card: &#x27;The boat sank in 1998. — harbour log&#x27;</em></li><li><b>Ep 2 · Request</b><span class="batt">9% -&gt; 6%</span><p>Mira plays the song. The floating jukebox in the square starts playing it too.</p><em>Card: &#x27;Teo called again. — 00:00&#x27;</em></li><li><b>Ep 3 · Brother</b><span class="batt">6% -&gt; 3%</span><p>A second caller: the brother, asking for a song for Teo.</p><em>Card: &#x27;Both lines are open. — 87.9&#x27;</em></li><li><b>Ep 4 · Dead Air</b><span class="batt">3% -&gt; 0%</span><p>Last 3%. Mira asks for a song for herself.</p><em>Card: &#x27;Thank you for listening. — LOW SIGNAL&#x27;</em></li></ol></div></div></section>
+<section id="redpen"><h2><span>1</span> Red Pen <small>legge il copione come un editor severo</small></h2>
+<p class="lead">Cerca lo <i>slop</i>: emozioni dichiarate invece che mostrate, frasi fatte, battute troppo lunghe.
+Le regole sono gratuite e istantanee; il giudice LLM (facoltativo, a chiave) qui è spento.</p>
+<div class="beforeafter"><div><h3>Bozza <em>ep01-static.v1.fountain</em></h3><div class="err-card pen"><b>named-emotion</b><span>scena 2, riga 18</span><q>I&#x27;m so lonely</q><p>The character names the feeling instead of showing it.</p></div><div class="err-card pen"><b>cliche</b><span>scena 2, riga 28</span><q>I have a bad feeling about this</q><p>Stock phrase: it could sit in any story.</p></div></div>
+<div class="arrow">l'autore riscrive →</div><div><h3>Versione finale</h3><div class="ok-card">Nessun problema trovato.</div></div></div>
+<p class="you"><b>Cosa fa lei:</b> legge le citazioni e riscrive la battuta. Red Pen non riscrive mai al posto suo.</p></section>
+<section id="chekhov"><h2><span>2</span> Chekhov <small>controlla che la storia mantenga le sue promesse</small></h2>
+<p class="lead">«Se nel primo atto c'è un fucile, nel terzo deve sparare.» Confronta copione, bible e arco:
+batteria, teaser, cliffhanger, timeline, voci, luoghi. Nella bozza avevo messo <b>tre errori apposta</b>.</p>
+<div class="beforeafter"><div><h3>Bozza · 3 errori · cancello <b class="red">chiuso</b></h3><div class="err-card chk"><b>arc-vs-script-battery</b><span>ep 1</span><p>the script shows 12% -&gt; 8% (1 message(s)), the arc plans 12% -&gt; 9%</p></div><div class="err-card chk"><b>teaser-unpaid</b><span>S01</span><p>teaser &quot;Play the song for my bro…&quot; is never shown in full later in the episode</p></div><div class="err-card chk"><b>voice-mismatch</b><span>ep 1</span><p>B02: teo speaks with am_michael, the bible says am_adam</p></div></div>
+<div class="arrow">correzioni →</div><div><h3>Copione corretto · cancello <b class="green">aperto</b></h3><div class="ok-card">Nessun problema trovato.</div>
+<table class="fix"><tr><th>prima</th><th>dopo</th><th>perché</th></tr><tr><td><s>12% → 8%</s></td><td>12% → 9%</td><td>la batteria sullo schermo segue l&#x27;arco</td></tr><tr><td><s>voce am_michael</s></td><td>voce am_adam</td><td>Teo parla con la voce della bible</td></tr><tr><td><s>«Play this one for my brother»</s></td><td>«Play the song for my brother»</td><td>il teaser di S01 viene ripagato parola per parola</td></tr></table></div></div>
+<p class="you"><b>Cosa fa lei:</b> decide se l'errore è un refuso o un mistero voluto; nel secondo caso lo scrive nella bible.</p></section>
+<section id="shotcaller"><h2><span>3</span> Shot Caller <small>decide come girare ogni inquadratura</small></h2>
+<p class="lead">Per ogni shot sceglie la via di produzione e dice perché: <b class="c-codice">codice</b> (rig SVG di Puntata,
+economico) o <b class="c-previz">previz</b> (blocco 3D in Blender e restyle, per camera e corpi in movimento).
+Poi confronta copione, shot costruiti (<code>Sxx.ts</code>) e render (<code>Sxx_vNNN.mp4</code>).</p>
+<div class="strip"><a href="#c-S01" class="seg codice" style="width:8.33%">S01</a><a href="#c-S02" class="seg codice" style="width:16.67%">S02</a><a href="#c-S03" class="seg codice drift" style="width:12.50%">S03</a><a href="#c-S04" class="seg codice drift" style="width:16.67%">S04</a><a href="#c-S05" class="seg previz drift" style="width:16.67%">S05</a><a href="#c-S06" class="seg codice drift" style="width:16.67%">S06</a><a href="#c-S07" class="seg codice drift" style="width:12.50%">S07</a></div><div class="ticks"><span>0 s</span><span>24 s</span></div>
+<div class="shots"><article id="c-S01" class="shot codice"><div class="media"><video src="lab/puntata/episodi/EP-001_static/render/S01_v001.mp4" muted loop autoplay playsinline></video><small>S01_v001.mp4</small></div>
+<div><h4>S01 · <span class="route">codice · rig SVG</span></h4>
+<p class="act">Cold open: static, an old voice through it, cut before the words land: &#x27;Play the song for my bro…&#x27;</p><p class="cam">camera: static</p>
+<p class="why">perché: graphic card or phone screen</p>
+<p class="dur">copione 2 s · costruito 2.0 s</p>
+<ul class="drift"><li class='okline'>✓ copione = costruito = render</li></ul></div></article><article id="c-S02" class="shot codice"><div class="media"><video src="lab/puntata/episodi/EP-001_static/render/S02_v002.mp4" muted loop autoplay playsinline></video><small>S02_v002.mp4</small></div>
+<div><h4>S02 · <span class="route">codice · rig SVG</span></h4>
+<p class="act">Mira flips the switches one by one. The ON AIR bulb warms up.</p><p class="cam">camera: slow tilt down from the round window to the desk</p>
+<p class="why">perché: dialogue, insert or static framing</p>
+<p class="dur">copione 4 s · costruito 4.0 s</p>
+<ul class="drift"><li class='okline'>✓ copione = costruito = render</li></ul></div></article><article id="c-S03" class="shot codice"><div class="media"><video src="lab/puntata/episodi/EP-001_static/render/S03_v001.mp4" muted loop autoplay playsinline></video><small>S03_v001.mp4</small></div>
+<div><h4>S03 · <span class="route">codice · rig SVG</span></h4>
+<p class="act">Line 1 lights up on the mixer. A caller.</p><p class="cam">camera: static close-up</p>
+<p class="why">perché: dialogue, insert or static framing</p>
+<p class="dur">copione 3 s · costruito 3.0 s</p>
+<ul class="drift"><li>⚠ render più corto dello shot<br><small>S03_v001.mp4 lasts 2.00 s, the shot says 3.0 s</small></li></ul></div></article><article id="c-S04" class="shot codice"><div class="media"><video src="lab/puntata/episodi/EP-001_static/render/S04_v001.mp4" muted loop autoplay playsinline></video><small>S04_v001.mp4</small></div>
+<div><h4>S04 · <span class="route">codice · rig SVG</span></h4>
+<p class="act">Mira leans into the microphone, smiling for the first time.</p><p class="cam">camera: slow push in</p>
+<p class="why">perché: dialogue, insert or static framing</p>
+<p class="dur">copione 4 s · costruito 3.0 s</p>
+<ul class="drift"><li>⚠ durata diversa dal copione<br><small>script 4 s, built 3.0 s</small></li></ul></div></article><article id="c-S05" class="shot previz"><div class="media"><div class="noclip">nessun render</div></div>
+<div><h4>S05 · <span class="route">previz · Blender → restyle</span></h4>
+<p class="act">Outside, the wind lifts the antenna wire over the black water.</p><p class="cam">camera: handheld tracking along the pier</p>
+<p class="why">perché: camera: tracking, camera: handheld, action: wind lifts</p>
+<p class="dur">copione 4 s · costruito 4.0 s</p>
+<ul class="drift"><li>⚠ non ancora renderizzato<br><small>no render yet</small></li></ul></div></article><article id="c-S06" class="shot codice"><div class="media"><div class="noclip">nessun render</div></div>
+<div><h4>S06 · <span class="route">codice · rig SVG</span></h4>
+<p class="act">The old voice, clear now.</p><p class="cam">camera: static, phone line in the foreground</p>
+<p class="why">perché: dialogue, insert or static framing</p>
+<p class="dur">copione 4 s · costruito 4.0 s</p>
+<ul class="drift"><li>⚠ non ancora renderizzato<br><small>no render yet</small></li></ul></div></article><article id="c-S07" class="shot codice"><div class="media"><div class="noclip">nessun render</div></div>
+<div><h4>S07 · <span class="route">codice · rig SVG</span></h4>
+<p class="act">Silence. A typed card fades in.</p><p class="cam">camera: static</p>
+<p class="why">perché: graphic card or phone screen</p>
+<p class="dur">copione 3 s · costruito — s</p>
+<ul class="drift"><li>⚠ non ancora costruito<br><small>in the script (3 s) but no S07.ts</small></li></ul></div></article></div>
+<p class="you"><b>Cosa fa lei:</b> può forzare la via con <code>"via": "codice"</code> nel copione; gli scarti le dicono
+cosa rifare in Puntata (qui S04 è stato costruito più corto, S07 manca, S05 e S06 non sono renderizzati).
+In questa demo gli shot sono segnaposto con la sola durata e i render sono rettangoli colorati.</p></section>
+<section id="taketwo"><h2><span>4</span> Take Two <small>registra più take, lei sceglie</small></h2>
+<p class="lead">Ogni battuta di <code>VOCI.md</code> viene letta da Kokoro (in locale, gratis) a tre velocità. La barra
+mostra quanto della durata dello shot occupa la take; la linea verticale è il margine di 0,4 s per respirare.</p>
+<div class="line"><h4>S02-B01 · <q>Low Signal. Twelve percent. Make it count.</q></h4><div class="take">
+<b>take 1</b><span>0.9×</span>
+<audio controls preload="none" src="lab/puntata/episodi/EP-001_static/audio/takes/S02-B01_t1.wav"></audio>
+<div class="fit"><div style="width:80.5%"></div><em style="left:90.0%"></em></div>
+<span>3.22 s / 4.0 s ✓</span></div><div class="take">
+<b>take 2</b><span>1.0×</span>
+<audio controls preload="none" src="lab/puntata/episodi/EP-001_static/audio/takes/S02-B01_t2.wav"></audio>
+<div class="fit"><div style="width:78.2%"></div><em style="left:90.0%"></em></div>
+<span>3.13 s / 4.0 s ✓</span></div><div class="take">
+<b>take 3</b><span>1.1×</span>
+<audio controls preload="none" src="lab/puntata/episodi/EP-001_static/audio/takes/S02-B01_t3.wav"></audio>
+<div class="fit"><div style="width:73.5%"></div><em style="left:90.0%"></em></div>
+<span>2.94 s / 4.0 s ✓</span></div></div><div class="line"><h4>S03-B02 · <q>Is this the station that plays requests?</q></h4><div class="take nofit">
+<b>take 1</b><span>0.81×</span>
+<audio controls preload="none" src="lab/puntata/episodi/EP-001_static/audio/takes/S03-B02_t1.wav"></audio>
+<div class="fit"><div style="width:90.7%"></div><em style="left:86.7%"></em></div>
+<span>2.72 s / 3.0 s ✗ niente respiro</span></div><div class="take">
+<b>take 2</b><span>0.9×</span>
+<audio controls preload="none" src="lab/puntata/episodi/EP-001_static/audio/takes/S03-B02_t2.wav"></audio>
+<div class="fit"><div style="width:81.3%"></div><em style="left:86.7%"></em></div>
+<span>2.44 s / 3.0 s ✓</span></div><div class="take">
+<b>take 3</b><span>0.99×</span>
+<audio controls preload="none" src="lab/puntata/episodi/EP-001_static/audio/takes/S03-B02_t3.wav"></audio>
+<div class="fit"><div style="width:77.0%"></div><em style="left:86.7%"></em></div>
+<span>2.31 s / 3.0 s ✓</span></div></div><div class="line"><h4>S04-B03 · <q>Tonight it does. Who is it for?</q></h4><div class="take">
+<b>take 1</b><span>0.9×</span>
+<audio controls preload="none" src="lab/puntata/episodi/EP-001_static/audio/takes/S04-B03_t1.wav"></audio>
+<div class="fit"><div style="width:75.7%"></div><em style="left:86.7%"></em></div>
+<span>2.27 s / 3.0 s ✓</span></div><div class="take">
+<b>take 2</b><span>1.0×</span>
+<audio controls preload="none" src="lab/puntata/episodi/EP-001_static/audio/takes/S04-B03_t2.wav"></audio>
+<div class="fit"><div style="width:70.3%"></div><em style="left:86.7%"></em></div>
+<span>2.11 s / 3.0 s ✓</span></div><div class="take">
+<b>take 3</b><span>1.1×</span>
+<audio controls preload="none" src="lab/puntata/episodi/EP-001_static/audio/takes/S04-B03_t3.wav"></audio>
+<div class="fit"><div style="width:66.7%"></div><em style="left:86.7%"></em></div>
+<span>2.0 s / 3.0 s ✓</span></div></div><div class="line"><h4>S06-B04 · <q>Play the song for my brother. He&#x27;s still out on the boat.</q></h4><div class="take nofit">
+<b>take 1</b><span>0.81×</span>
+<audio controls preload="none" src="lab/puntata/episodi/EP-001_static/audio/takes/S06-B04_t1.wav"></audio>
+<div class="fit"><div style="width:91.0%"></div><em style="left:90.0%"></em></div>
+<span>3.64 s / 4.0 s ✗ niente respiro</span></div><div class="take chosen">
+<b>take 2</b><span>0.9×</span>
+<audio controls preload="none" src="lab/puntata/episodi/EP-001_static/audio/takes/S06-B04_t2.wav"></audio>
+<div class="fit"><div style="width:80.5%"></div><em style="left:90.0%"></em></div>
+<span>3.22 s / 4.0 s ✓</span><strong>scelta</strong></div><div class="take">
+<b>take 3</b><span>0.99×</span>
+<audio controls preload="none" src="lab/puntata/episodi/EP-001_static/audio/takes/S06-B04_t3.wav"></audio>
+<div class="fit"><div style="width:77.0%"></div><em style="left:90.0%"></em></div>
+<span>3.08 s / 4.0 s ✓</span></div></div>
+<div class="panel lips"><h3>Dopo la scelta: <code>taketwo pick … S06-B04 2</code></h3>
+<p>La take diventa <code>audio/S06-B04.wav</code> e il lip-sync di Puntata calcola le bocche
+(<code>S06-B04.bocche.json</code>, 22 forme in 3.22 s). Premi play: la bocca segue la voce.</p>
+<div class="mouthbox"><svg viewBox="0 0 120 80"><ellipse id="mouth" cx="60" cy="40" rx="34" ry="3"/></svg>
+<div><audio id="lipaudio" controls src="lab/puntata/episodi/EP-001_static/audio/S06-B04.wav"></audio>
+<div class="cues"><i style="width:2.59%;--o:0.05" title="X"></i><i style="width:7.76%;--o:1.0" title="D"></i><i style="width:3.88%;--o:0.1" title="A"></i><i style="width:2.59%;--o:0.35" title="B"></i><i style="width:2.59%;--o:0.6" title="C"></i><i style="width:6.47%;--o:0.1" title="A"></i><i style="width:3.88%;--o:0.6" title="C"></i><i style="width:2.59%;--o:0.1" title="A"></i><i style="width:6.47%;--o:1.0" title="D"></i><i style="width:2.59%;--o:0.35" title="B"></i><i style="width:12.94%;--o:0.05" title="X"></i><i style="width:3.88%;--o:0.35" title="B"></i><i style="width:3.88%;--o:0.1" title="A"></i><i style="width:2.59%;--o:0.35" title="B"></i><i style="width:5.18%;--o:0.6" title="C"></i><i style="width:2.59%;--o:0.35" title="B"></i><i style="width:2.59%;--o:0.6" title="C"></i><i style="width:2.59%;--o:0.7" title="E"></i><i style="width:3.88%;--o:0.1" title="A"></i><i style="width:3.88%;--o:1.0" title="D"></i><i style="width:2.59%;--o:0.3" title="F"></i><i style="width:11.64%;--o:0.05" title="X"></i></div></div></div></div>
+<script>const CUES=[{"start": 0.0, "end": 0.0833, "value": "X"}, {"start": 0.0833, "end": 0.3333, "value": "D"}, {"start": 0.3333, "end": 0.4583, "value": "A"}, {"start": 0.4583, "end": 0.5417, "value": "B"}, {"start": 0.5417, "end": 0.625, "value": "C"}, {"start": 0.625, "end": 0.8333, "value": "A"}, {"start": 0.8333, "end": 0.9583, "value": "C"}, {"start": 0.9583, "end": 1.0417, "value": "A"}, {"start": 1.0417, "end": 1.25, "value": "D"}, {"start": 1.25, "end": 1.3333, "value": "B"}, {"start": 1.3333, "end": 1.75, "value": "X"}, {"start": 1.75, "end": 1.875, "value": "B"}, {"start": 1.875, "end": 2.0, "value": "A"}, {"start": 2.0, "end": 2.0833, "value": "B"}, {"start": 2.0833, "end": 2.25, "value": "C"}, {"start": 2.25, "end": 2.3333, "value": "B"}, {"start": 2.3333, "end": 2.4167, "value": "C"}, {"start": 2.4167, "end": 2.5, "value": "E"}, {"start": 2.5, "end": 2.625, "value": "A"}, {"start": 2.625, "end": 2.75, "value": "D"}, {"start": 2.75, "end": 2.8333, "value": "F"}, {"start": 2.8333, "end": 3.2083, "value": "X"}],OPEN={"X": 0.05, "A": 0.1, "B": 0.35, "C": 0.6, "D": 1.0, "E": 0.7, "F": 0.3, "G": 0.25, "H": 0.5};
+const a=document.getElementById('lipaudio'),m=document.getElementById('mouth');
+function tick(){const c=CUES.find(c=>a.currentTime>=c.start&&a.currentTime<c.end);m.setAttribute('ry',3+30*(c?OPEN[c.value]??.3:0.05));
+if(!a.paused)requestAnimationFrame(tick)}a.addEventListener('play',tick);a.addEventListener('seeked',tick);</script>
+<p class="you"><b>Cosa fa lei:</b> ascolta e sceglie. Le take marcate ✗ non lasciano respiro nello shot.</p></section>
+<section id="backlot"><h2><span>5</span> Backlot <small>un comando, tutta la catena</small></h2>
+<p class="lead">Quello che sopra ho fatto a mano, Backlot lo fa in un colpo e conserva ogni report in
+<code>out/runs/ep01/20261224-212526-924106</code>. Se Chekhov trova errori, si ferma lì.</p>
+<pre>backlot run 1 --lab demo/lab --series low-signal --voices</pre>
+<ol class="pipe"><li class="ok"><b>Chekhov · cancello</b><span>ok</span><code>continuity.json</code></li><li class="ok"><b>Shot Caller</b><span>ok</span><code>shot-plan.txt</code></li><li class="ok"><b>Take Two</b><span>ok</span><code>voice-takes.txt</code></li></ol>
+<p>Stessa catena in container (<code>docker build</code> → immagine <code>backlot:0.1.0</code>) o come Job Kubernetes
+(<code>k8s/job.yaml</code>, serie montata in sola lettura). Il render resta in Puntata: <code>npm run render</code>.</p></section>
+</body></html>

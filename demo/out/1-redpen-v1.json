@@ -1,0 +1,21 @@
+{
+  "scenes": 4,
+  "findings": [
+    {
+      "rule": "named-emotion",
+      "scene": 2,
+      "line": 18,
+      "quote": "I'm so lonely",
+      "message": "The character names the feeling instead of showing it."
+    },
+    {
+      "rule": "cliche",
+      "scene": 2,
+      "line": 28,
+      "quote": "I have a bad feeling about this",
+      "message": "Stock phrase: it could sit in any story."
+    }
+  ],
+  "reviews": [],
+  "failures": []
+}

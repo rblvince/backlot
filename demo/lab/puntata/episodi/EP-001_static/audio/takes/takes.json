@@ -1,0 +1,98 @@
+[
+  {
+    "line": "S02-B01",
+    "n": 1,
+    "speed": 0.9,
+    "seconds": 3.22,
+    "wav": "S02-B01_t1.wav",
+    "fits": true
+  },
+  {
+    "line": "S02-B01",
+    "n": 2,
+    "speed": 1.0,
+    "seconds": 3.13,
+    "wav": "S02-B01_t2.wav",
+    "fits": true
+  },
+  {
+    "line": "S02-B01",
+    "n": 3,
+    "speed": 1.1,
+    "seconds": 2.94,
+    "wav": "S02-B01_t3.wav",
+    "fits": true
+  },
+  {
+    "line": "S03-B02",
+    "n": 1,
+    "speed": 0.81,
+    "seconds": 2.72,
+    "wav": "S03-B02_t1.wav",
+    "fits": false
+  },
+  {
+    "line": "S03-B02",
+    "n": 2,
+    "speed": 0.9,
+    "seconds": 2.44,
+    "wav": "S03-B02_t2.wav",
+    "fits": true
+  },
+  {
+    "line": "S03-B02",
+    "n": 3,
+    "speed": 0.99,
+    "seconds": 2.31,
+    "wav": "S03-B02_t3.wav",
+    "fits": true
+  },
+  {
+    "line": "S04-B03",
+    "n": 1,
+    "speed": 0.9,
+    "seconds": 2.27,
+    "wav": "S04-B03_t1.wav",
+    "fits": true
+  },
+  {
+    "line": "S04-B03",
+    "n": 2,
+    "speed": 1.0,
+    "seconds": 2.11,
+    "wav": "S04-B03_t2.wav",
+    "fits": true
+  },
+  {
+    "line": "S04-B03",
+    "n": 3,
+    "speed": 1.1,
+    "seconds": 2.0,
+    "wav": "S04-B03_t3.wav",
+    "fits": true
+  },
+  {
+    "line": "S06-B04",
+    "n": 1,
+    "speed": 0.81,
+    "seconds": 3.64,
+    "wav": "S06-B04_t1.wav",
+    "fits": false
+  },
+  {
+    "line": "S06-B04",
+    "n": 2,
+    "speed": 0.9,
+    "seconds": 3.22,
+    "wav": "S06-B04_t2.wav",
+    "fits": true
+  },
+  {
+    "line": "S06-B04",
+    "n": 3,
+    "speed": 0.99,
+    "seconds": 3.08,
+    "wav": "S06-B04_t3.wav",
+    "fits": true
+  }
+]

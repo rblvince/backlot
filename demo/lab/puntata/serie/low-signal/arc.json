@@ -1,0 +1,17 @@
+{
+  "series": "low-signal",
+  "episodes": [
+    {"n": 1, "day": "Static", "battery": "12% -> 9%", "locations": ["torre", "molo"],
+     "synopsis": "Mira's first call of the night: an old fisherman wants a song for his brother, still out on the boat.",
+     "cliffhanger": "Card: 'The boat sank in 1998. — harbour log'"},
+    {"n": 2, "day": "Request", "battery": "9% -> 6%", "locations": ["torre", "piazza"],
+     "synopsis": "Mira plays the song. The floating jukebox in the square starts playing it too.",
+     "cliffhanger": "Card: 'Teo called again. — 00:00'"},
+    {"n": 3, "day": "Brother", "battery": "6% -> 3%", "locations": ["molo"],
+     "synopsis": "A second caller: the brother, asking for a song for Teo.",
+     "cliffhanger": "Card: 'Both lines are open. — 87.9'"},
+    {"n": 4, "day": "Dead Air", "battery": "3% -> 0%", "locations": ["torre"],
+     "synopsis": "Last 3%. Mira asks for a song for herself.",
+     "cliffhanger": "Card: 'Thank you for listening. — LOW SIGNAL'"}
+  ]
+}

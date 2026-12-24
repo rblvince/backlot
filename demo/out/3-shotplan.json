@@ -1,0 +1,97 @@
+{
+  "episode": 1,
+  "shots": [
+    {
+      "id": "S01",
+      "route": "codice",
+      "reasons": [
+        "graphic card or phone screen"
+      ],
+      "planned_s": 2,
+      "built_s": 2.0
+    },
+    {
+      "id": "S02",
+      "route": "codice",
+      "reasons": [
+        "dialogue, insert or static framing"
+      ],
+      "planned_s": 4,
+      "built_s": 4.0
+    },
+    {
+      "id": "S03",
+      "route": "codice",
+      "reasons": [
+        "dialogue, insert or static framing"
+      ],
+      "planned_s": 3,
+      "built_s": 3.0
+    },
+    {
+      "id": "S04",
+      "route": "codice",
+      "reasons": [
+        "dialogue, insert or static framing"
+      ],
+      "planned_s": 4,
+      "built_s": 3.0
+    },
+    {
+      "id": "S05",
+      "route": "previz",
+      "reasons": [
+        "camera: tracking",
+        "camera: handheld",
+        "action: wind lifts"
+      ],
+      "planned_s": 4,
+      "built_s": 4.0
+    },
+    {
+      "id": "S06",
+      "route": "codice",
+      "reasons": [
+        "dialogue, insert or static framing"
+      ],
+      "planned_s": 4,
+      "built_s": 4.0
+    },
+    {
+      "id": "S07",
+      "route": "codice",
+      "reasons": [
+        "graphic card or phone screen"
+      ],
+      "planned_s": 3,
+      "built_s": null
+    }
+  ],
+  "drift": [
+    {
+      "shot": "S04",
+      "kind": "length",
+      "message": "script 4 s, built 3.0 s"
+    },
+    {
+      "shot": "S07",
+      "kind": "not-built",
+      "message": "in the script (3 s) but no S07.ts"
+    },
+    {
+      "shot": "S03",
+      "kind": "render-length",
+      "message": "S03_v001.mp4 lasts 2.00 s, the shot says 3.0 s"
+    },
+    {
+      "shot": "S05",
+      "kind": "not-rendered",
+      "message": "no render yet"
+    },
+    {
+      "shot": "S06",
+      "kind": "not-rendered",
+      "message": "no render yet"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "series": "low-signal",
+  "tone": "Night radio in a drowned town. Warm voices, cold water. Ghost story told as a kindness.",
+  "theme": "Some messages are for the one who sends them.",
+  "world_rules": [
+    "Mira broadcasts from the old water tower, the only dry place left in town.",
+    "The transmitter battery sits at 12% and never charges. Each broadcast costs 3%.",
+    "Callers only get through after midnight, and only on 87.9.",
+    "Every caller asks for one song for someone else. Nobody ever asks for themselves."
+  ],
+  "characters": {
+    "mira": {
+      "age": 17,
+      "voice": "af_heart",
+      "role": "Runs LOW SIGNAL, a pirate station, alone.",
+      "want": "To keep the town talking until the water goes down.",
+      "flaw": "Answers every call, even the ones she should not."
+    },
+    "teo": {
+      "age": 70,
+      "voice": "am_adam",
+      "role": "A caller with a fisherman's voice and the sea in the line.",
+      "want": "One song for his brother.",
+      "flaw": "Has not noticed what year it is."
+    }
+  },
+  "locations": {
+    "torre": "Studio inside the water tower: a desk, a mixer, egg cartons on the walls, one round window over the flood.",
+    "molo": "The flooded pier at night; the antenna wire runs from the tower to the last lamp post.",
+    "piazza": "The town square under knee-deep water; a jukebox floats by the church steps."
+  }
+}
