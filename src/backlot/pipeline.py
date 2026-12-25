@@ -46,7 +46,8 @@ def critique(paths: Paths, n: int, *, judge: bool) -> Stage:
     return Stage("critique", paths.lab / "red-pen", argv if judge else (*argv, "--no-judge"), "critique.json", False)
 
 
-def stages(paths: Paths, n: int, run_dir: Path, *, voices: bool, gate: bool, judge: bool = False) -> list[Stage]:
+def stages(paths: Paths, n: int, run_dir: Path, *, voices: bool, gate: bool, judge: bool = False,
+           qc: bool = False) -> list[Stage]:
     ep = paths.episode_dir(n)
     plan = run_dir / "shotplan.json"
     chain = [
@@ -62,7 +63,17 @@ def stages(paths: Paths, n: int, run_dir: Path, *, voices: bool, gate: bool, jud
                            ("uv", "run", "--frozen", "taketwo", "record", str(ep), "--plan", str(plan),
                             "--config", str(paths.puntata / "engine" / "config.locale.json")),
                            "voice-takes.txt", True))
+    if qc:
+        chain.append(quality(paths, n))
     return chain
+
+
+def quality(paths: Paths, n: int) -> Stage:
+    """Local ffmpeg on the newest export: held frames, black, loudness, loop seam, length. Never stops the run."""
+    return Stage("qc", paths.lab / "backlot",
+                 ("uv", "run", "--frozen", "backlot", "qc", str(n), "--lab", str(paths.lab),
+                  "--series", paths.series),
+                 "qc.json", False)
 
 
 def pick_take(paths: Paths, n: int, line: str, take: int) -> Stage:
