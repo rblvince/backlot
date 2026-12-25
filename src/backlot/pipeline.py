@@ -50,13 +50,15 @@ def stages(paths: Paths, n: int, run_dir: Path, *, voices: bool, gate: bool, jud
            qc: bool = False) -> list[Stage]:
     ep = paths.episode_dir(n)
     plan = run_dir / "shotplan.json"
+    direction = ep / "direzione.json"
+    checks = ("--direction", str(direction)) if direction.is_file() else ()
     chain = [
         Stage("continuity", paths.lab / "chekhov",
               ("node", "src/cli.ts", str(paths.puntata / "serie" / paths.series), "--json"), "continuity.json", gate),
         critique(paths, n, judge=judge),
         Stage("shot-plan", paths.lab / "shot-caller",
               ("uv", "run", "--frozen", "shotcaller", str(paths.script(n)), "--shots", str(ep / "shot"),
-               "--renders", str(ep / "render"), "--out", str(plan)), "shot-plan.txt", False),
+               "--renders", str(ep / "render"), *checks, "--out", str(plan)), "shot-plan.txt", False),
     ]
     if voices:
         chain.append(Stage("voice-takes", paths.lab / "take-two",

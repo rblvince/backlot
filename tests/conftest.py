@@ -35,6 +35,26 @@ def make_run(runs: Path, n: int, run_id: str, stages: list[tuple[str, int | None
     return run_dir
 
 
+def write_direction(lab: Path, folder: str, states: list[str]) -> Path:
+    """A Regia direzione.json with one card per state ('bozza' or 'bloccata')."""
+    shots = [{"shot": f"S{i:02d}", "intento": "x", "stato": s, "versione": 1} for i, s in enumerate(states, 1)]
+    path = lab / "puntata" / "episodi" / folder / "direzione.json"
+    path.write_text(json.dumps({"episodio": folder[:6], "shot": shots, "storico": []}), encoding="utf-8")
+    return path
+
+
+def write_qc(runs: Path, n: int, run_id: str, report: dict | str,
+             before: tuple[tuple[str, int | None], ...] = (("continuity", 0),)) -> Path:
+    """A run whose last stage is the QC, with its qc.json."""
+    run_dir = make_run(runs, n, run_id, [*before, ("qc", 0)])
+    (run_dir / "qc.txt").unlink()
+    (run_dir / "qc.json").write_text(report if isinstance(report, str) else json.dumps(report), encoding="utf-8")
+    meta = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+    meta["stages"][-1]["report"] = "qc.json"
+    (run_dir / "run.json").write_text(json.dumps(meta), encoding="utf-8")
+    return run_dir
+
+
 @pytest.fixture
 def lab(tmp_path: Path) -> Path:
     root = tmp_path / "lab"

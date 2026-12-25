@@ -23,6 +23,15 @@ def test_stages_wire_the_shot_plan_into_take_two(lab, tmp_path):
     assert chain[0].gate and not chain[1].gate and not chain[2].gate
 
 
+def test_the_shot_plan_checks_the_direction_when_there_is_one(lab, tmp_path):
+    plan = stages(Paths(lab), 2, tmp_path, voices=False, gate=True)[2]
+    assert "--direction" not in plan.argv
+    direction = lab / "puntata" / "episodi" / "EP-002_tuesday" / "direzione.json"
+    direction.write_text("{}", encoding="utf-8")
+    plan = stages(Paths(lab), 2, tmp_path, voices=False, gate=True)[2]
+    assert plan.argv[plan.argv.index("--direction") + 1] == str(direction)
+
+
 def test_critique_reads_the_copione_with_rules_only_by_default(lab, tmp_path):
     critique = stages(Paths(lab), 2, tmp_path, voices=False, gate=True)[1]
     assert critique.cwd == lab / "red-pen" and critique.report == "critique.json"

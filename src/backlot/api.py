@@ -27,6 +27,7 @@ from backlot.choices import (
     save_choices,
     take_file,
 )
+from backlot.direction import DirectionView, direction_view
 from backlot.history import RunNotFound, RunSummary, list_runs, read_report, read_run
 from backlot.pipeline import Paths, Stage, pick_take, stages
 from backlot.run import Runner, execute, new_run_dir, subprocess_runner, timestamp
@@ -37,6 +38,7 @@ class RunRequest(BaseModel):
     voices: bool = False  # Take Two records takes locally: minutes
     gate: bool = True  # continuity errors stop the run
     judge: bool = False  # Red Pen's LLM judge sends the copione to a provider
+    qc: bool = False  # local ffmpeg on the newest export
 
 
 class NoteDecision(BaseModel):
@@ -165,7 +167,8 @@ def create_app(paths: Paths, runs: Path, runner: Runner = subprocess_runner,
         run_id = clock()
         run_dir = new_run_dir(runs, n, run_id).resolve()
         try:
-            chain = stages(paths, n, run_dir, voices=request.voices, gate=request.gate, judge=request.judge)
+            chain = stages(paths, n, run_dir, voices=request.voices, gate=request.gate, judge=request.judge,
+                           qc=request.qc)
         except FileNotFoundError as error:
             raise HTTPException(404, str(error)) from error
         if not slot.claim(n, run_id, tuple(stage.name for stage in chain)):
@@ -204,6 +207,11 @@ def create_app(paths: Paths, runs: Path, runner: Runner = subprocess_runner,
         choices = load_choices(runs, n)
         save_choices(runs, n, choices.model_copy(update={"plan": current.run_id if request.approved else None}))
         return latest_plan(runs, n)
+
+    @app.get("/episodes/{n}/direction")
+    def direction(n: int) -> DirectionView:
+        episode_or_404(n)
+        return direction_view(paths, runs, n)
 
     def episode_dir_or_404(n: int) -> Path:
         episode_or_404(n)

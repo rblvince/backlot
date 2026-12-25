@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 import pytest
-from conftest import make_run
+from conftest import make_run, write_direction, write_qc
 from fastapi.testclient import TestClient
 
 from backlot.api import create_app, run_events
@@ -38,8 +38,8 @@ def test_episodes_and_one_episode(client):
     episodes = client.get("/episodes").json()
     assert [(e["number"], e["title"], e["next_step"]) for e in episodes] == [(2, "Tuesday", "continuity")]
     one = client.get("/episodes/2").json()
-    assert [s["stage"] for s in one["stages"]] == ["script", "continuity", "critique", "shot-plan",
-                                                   "voice-takes", "render"]
+    assert [s["stage"] for s in one["stages"]] == ["script", "continuity", "critique", "direction",
+                                                   "shot-plan", "voice-takes", "render", "qc"]
 
 
 def test_unknown_episode_is_404(client):
@@ -60,8 +60,26 @@ def test_start_a_run_then_read_it(client, calls, tmp_path):
     assert client.get(f"/episodes/2/runs/{NOW}").json()["ok"] is True
     report = client.get(f"/episodes/2/runs/{NOW}/reports/critique.json")
     assert (report.status_code, report.text) == (200, "critique ok")
-    assert client.get("/episodes/2").json()["next_step"] == "shot-plan"  # the plan waits for approval
+    assert client.get("/episodes/2").json()["next_step"] == "direction"  # nothing directed in Regia yet
     assert client.get("/runs/active").json() is None
+
+
+def test_the_direction_reports_locks_and_the_latest_qc(client, lab, tmp_path):
+    assert client.get("/episodes/2/direction").json() == {"found": False, "locked": 0, "total": 0, "qc": None}
+    write_direction(lab, "EP-002_tuesday", ["bloccata", "bozza", "bozza"])
+    write_qc(tmp_path / "runs", 2, "20261225-090000", {"ok": True, "video": "EP-002_v001.mp4", "checks": []})
+    view = client.get("/episodes/2/direction").json()
+    assert (view["found"], view["locked"], view["total"]) == (True, 1, 3)
+    assert view["qc"] == {"run_id": "20261225-090000", "ok": True, "video": "EP-002_v001.mp4", "detail": "",
+                          "failed": []}
+    assert client.get("/episodes/9/direction").status_code == 404
+
+
+def test_qc_is_opt_in(client, calls):
+    client.post("/episodes/2/runs", json={})
+    assert "qc" not in [s.name for s in calls]
+    client.post("/episodes/2/runs", json={"qc": True})
+    assert [s.name for s in calls][-1] == "qc"
 
 
 def test_voices_and_judge_are_opt_in(client, calls):
@@ -110,7 +128,9 @@ def test_episode_without_puntata_folder_cannot_run(lab, tmp_path):
     (folder / "render").rmdir()
     folder.rmdir()
     client = TestClient(create_app(Paths(lab), tmp_path / "runs", runner=lambda s: (0, ""), clock=fixed_clock))
-    assert client.get("/episodes/2").json()["stages"][-1]["detail"] == "no Puntata folder"
+    stages = {s["stage"]: s["detail"] for s in client.get("/episodes/2").json()["stages"]}
+    assert stages["render"] == "no Puntata folder"
+    assert stages["direction"] == "no direction in Regia yet"
     assert client.post("/episodes/2/runs", json={}).status_code == 404
     assert client.get("/runs/active").json() is None
 
