@@ -32,7 +32,8 @@ uv run pytest
 | GET | `/episodes/{n}/runs` | past runs, newest first |
 | GET | `/episodes/{n}/runs/{id}` · `/reports/{name}` | one run, and a report it wrote |
 | POST | `/episodes/{n}/runs` | start a run: `{"voices": false, "gate": true, "judge": false}`; `409` if one is going |
-| GET | `/runs/active` | the run in progress, or `null` |
+| GET | `/runs/active` | the run in progress, or `null`: its `stages`, the `current` one and those `finished` with their exit code (`null` when a gate skipped it) |
+| GET | `/runs/active/events` | server-sent events: a `run` event each time the run moves on, then one `end` |
 | GET · PUT | `/episodes/{n}/notes` · `/notes/{key}` | Red Pen's latest notes; keep or dismiss one: `{"decision": "keep" \| "dismiss" \| null}` |
 | GET · PUT | `/episodes/{n}/plan` · `/plan/approval` | the latest shot plan with its drift; approve it: `{"approved": true}` |
 | GET | `/episodes/{n}/takes` · `/takes/{wav}` | Take Two's takes per line, and each recording |

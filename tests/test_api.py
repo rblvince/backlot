@@ -1,3 +1,4 @@
+import asyncio
 import json
 from pathlib import Path
 
@@ -5,7 +6,7 @@ import pytest
 from conftest import make_run
 from fastapi.testclient import TestClient
 
-from backlot.api import create_app
+from backlot.api import create_app, run_events
 from backlot.pipeline import Paths, Stage
 
 NOW = "20261225-101500-000000"
@@ -50,7 +51,8 @@ def test_unknown_episode_is_404(client):
 def test_start_a_run_then_read_it(client, calls, tmp_path):
     response = client.post("/episodes/2/runs", json={"gate": True})
     assert response.status_code == 202
-    assert response.json() == {"episode": 2, "run_id": NOW}
+    assert response.json()["run_id"] == NOW
+    assert response.json()["stages"] == ["continuity", "critique", "shot-plan"]
     assert [s.name for s in calls] == ["continuity", "critique", "shot-plan"]
     assert "--no-judge" in calls[1].argv
     runs = client.get("/episodes/2/runs").json()
@@ -81,7 +83,7 @@ def test_only_one_run_at_a_time(lab, tmp_path):
     client = TestClient(app)
     response = client.post("/episodes/2/runs", json={})
     assert response.status_code == 409
-    assert client.get("/runs/active").json() == {"episode": 2, "run_id": "busy"}
+    assert client.get("/runs/active").json()["run_id"] == "busy"
 
 
 def test_a_crashing_runner_frees_the_slot(lab, tmp_path):
@@ -189,3 +191,41 @@ def test_a_failed_pick_is_reported_and_not_recorded(lab, tmp_path):
     response = failing.post("/episodes/2/takes/S01-B01/pick", json={"take": 1})
     assert response.status_code == 502 and "lipsync broke" in response.json()["detail"]
     assert all(not t["picked"] for t in failing.get("/episodes/2/takes").json())
+
+
+def test_the_active_run_reports_each_stage_as_it_goes(lab, tmp_path):
+    seen: list[dict[str, object]] = []
+    app = create_app(Paths(lab), tmp_path / "runs", runner=lambda s: (seen.append(
+        app.state.runs.active.model_dump(mode="json")) or 0, "ok"), clock=fixed_clock)
+    TestClient(app).post("/episodes/2/runs", json={})
+    assert [s["current"] for s in seen] == ["continuity", "critique", "shot-plan"]
+    assert seen[0]["stages"] == ["continuity", "critique", "shot-plan"]
+    assert seen[0]["finished"] == []
+    assert seen[2]["finished"] == [{"stage": "continuity", "code": 0}, {"stage": "critique", "code": 0}]
+    assert app.state.runs.active is None
+
+
+def test_events_end_at_once_when_nothing_runs(client):
+    response = client.get("/runs/active/events")
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert response.text == "event: end\ndata: null\n\n"
+
+
+def test_events_follow_a_run_until_it_ends(lab, tmp_path):
+    app = create_app(Paths(lab), tmp_path / "runs", runner=lambda s: (0, ""), clock=fixed_clock)
+    slot = app.state.runs
+    slot.claim(2, "r1", ("continuity", "critique"))
+    steps = iter([lambda: slot.started("continuity"), lambda: None,
+                  lambda: slot.finished("continuity", 0), slot.release])
+
+    async def pause() -> None:
+        next(steps)()
+
+    async def collect() -> list[str]:
+        return [event async for event in run_events(lambda: slot.active, pause)]
+
+    events = asyncio.run(collect())
+    assert [e.split("\n")[0] for e in events] == ["event: run"] * 3 + ["event: end"]
+    last = json.loads(events[2].split("data: ")[1])
+    assert last["current"] is None
+    assert last["finished"] == [{"stage": "continuity", "code": 0}]

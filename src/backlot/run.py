@@ -7,11 +7,20 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Protocol
 
 from backlot.pipeline import Stage
 
 Runner = Callable[[Stage], tuple[int, str]]
 STAGE_TIMEOUT_S = 1800
+
+
+class Progress(Protocol):
+    """Told about each stage as the chain goes, so a page can follow the run live."""
+
+    def started(self, stage: str) -> None: ...
+
+    def finished(self, stage: str, code: int | None) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -44,17 +53,24 @@ def timestamp() -> str:
     return datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 
 
-def execute(chain: list[Stage], run_dir: Path, runner: Runner = subprocess_runner) -> list[Outcome]:
+def execute(chain: list[Stage], run_dir: Path, runner: Runner = subprocess_runner,
+            progress: Progress | None = None) -> list[Outcome]:
     run_dir.mkdir(parents=True, exist_ok=True)
     outcomes: list[Outcome] = []
     stopped = False
     for stage in chain:
         if stopped:
             outcomes.append(Outcome(stage.name, None, stage.report))
+            if progress:
+                progress.finished(stage.name, None)
             continue
+        if progress:
+            progress.started(stage.name)
         code, output = runner(stage)
         (run_dir / stage.report).write_text(output, encoding="utf-8")
         outcomes.append(Outcome(stage.name, code, stage.report))
+        if progress:
+            progress.finished(stage.name, code)
         stopped = code != 0 and stage.gate
     summary = {"ok": all(o.code == 0 for o in outcomes),
                "stages": [{"stage": o.stage, "code": o.code, "report": o.report} for o in outcomes]}

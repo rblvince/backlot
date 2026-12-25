@@ -3,12 +3,13 @@
 Local tool: no authentication, so serve it on 127.0.0.1. One run at a time; a run executes after the
 202 response, in the background, and its run.json appears when it ends."""
 
+import asyncio
 import threading
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from backlot.board import Episode, episode_status, list_episodes
@@ -53,10 +54,22 @@ class TakePick(BaseModel):
     take: int = Field(ge=1)
 
 
+EVENT_INTERVAL_S = 0.25
+
+
+class StageResult(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    stage: str
+    code: int | None  # None = skipped after a gate failed
+
+
 class ActiveRun(BaseModel):
     model_config = ConfigDict(frozen=True)
     episode: int
     run_id: str
+    stages: tuple[str, ...] = ()  # the chain, in order
+    current: str | None = None  # the stage running now
+    finished: tuple[StageResult, ...] = ()
 
 
 class RunSlot:
@@ -70,12 +83,23 @@ class RunSlot:
     def active(self) -> ActiveRun | None:
         return self._active
 
-    def claim(self, episode: int, run_id: str) -> bool:
+    def claim(self, episode: int, run_id: str, stages: tuple[str, ...] = ()) -> bool:
         with self._lock:
             if self._active is not None:
                 return False
-            self._active = ActiveRun(episode=episode, run_id=run_id)
+            self._active = ActiveRun(episode=episode, run_id=run_id, stages=stages)
             return True
+
+    def started(self, stage: str) -> None:
+        with self._lock:
+            if self._active is not None:
+                self._active = self._active.model_copy(update={"current": stage})
+
+    def finished(self, stage: str, code: int | None) -> None:
+        with self._lock:
+            if self._active is not None:
+                done = (*self._active.finished, StageResult(stage=stage, code=code))
+                self._active = self._active.model_copy(update={"current": None, "finished": done})
 
     def release(self) -> None:
         with self._lock:
@@ -129,20 +153,25 @@ def create_app(paths: Paths, runs: Path, runner: Runner = subprocess_runner,
     def active() -> ActiveRun | None:
         return slot.active
 
+    @app.get("/runs/active/events")
+    def events() -> StreamingResponse:
+        """Server-sent events: the active run each time it changes, then `end` when it is over."""
+        return StreamingResponse(run_events(lambda: slot.active, lambda: asyncio.sleep(EVENT_INTERVAL_S)),
+                                 media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
     @app.post("/episodes/{n}/runs", status_code=202)
     def start(n: int, request: RunRequest, background: BackgroundTasks) -> ActiveRun:
         episode_or_404(n)
         run_id = clock()
-        if not slot.claim(n, run_id):
-            raise HTTPException(409, f"a run is already going: {slot.active}")
         run_dir = new_run_dir(runs, n, run_id).resolve()
         try:
             chain = stages(paths, n, run_dir, voices=request.voices, gate=request.gate, judge=request.judge)
         except FileNotFoundError as error:
-            slot.release()
             raise HTTPException(404, str(error)) from error
+        if not slot.claim(n, run_id, tuple(stage.name for stage in chain)):
+            raise HTTPException(409, f"a run is already going: {slot.active}")
         background.add_task(_run_then_release, chain, run_dir, runner, slot)
-        return ActiveRun(episode=n, run_id=run_id)
+        return ActiveRun(episode=n, run_id=run_id, stages=tuple(stage.name for stage in chain))
 
     @app.get("/episodes/{n}/notes")
     def notes(n: int) -> NotesView:
@@ -214,8 +243,19 @@ def create_app(paths: Paths, runs: Path, runner: Runner = subprocess_runner,
     return app
 
 
+async def run_events(read: Callable[[], ActiveRun | None],
+                     pause: Callable[[], Awaitable[None]]) -> AsyncIterator[str]:
+    last: ActiveRun | None = None
+    while (run := read()) is not None:
+        if run != last:
+            yield f"event: run\ndata: {run.model_dump_json()}\n\n"
+            last = run
+        await pause()
+    yield "event: end\ndata: null\n\n"
+
+
 def _run_then_release(chain: list[Stage], run_dir: Path, runner: Runner, slot: RunSlot) -> None:
     try:
-        execute(chain, run_dir, runner)
+        execute(chain, run_dir, runner, slot)
     finally:
         slot.release()
