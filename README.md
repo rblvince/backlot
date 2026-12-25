@@ -10,7 +10,7 @@ Runs the ZANZŌ chain for one episode and keeps every report in `runs/epNN/<time
 3. **shot-plan**: Shot Caller, writing `shotplan.json`.
 4. **voice-takes** (`--voices`): Take Two, using that plan for the fit check.
 
-Rendering stays in Puntata (`npm run render`).
+Rendering stays in Puntata (`npm run render`). [Showrunner](https://github.com/rblvince/showrunner) is the web board on top of the API.
 
 ```bash
 uv run backlot run 2                # local
