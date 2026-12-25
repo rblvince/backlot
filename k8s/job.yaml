@@ -15,7 +15,7 @@ spec:
       securityContext: {runAsNonRoot: true, runAsUser: 1000, fsGroup: 1000}
       containers:
         - name: backlot
-          image: backlot:0.1.0
+          image: backlot:0.2.0
           imagePullPolicy: IfNotPresent
           args: ["2", "--no-gate"]
           resources:

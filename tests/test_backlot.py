@@ -16,16 +16,25 @@ def lab(tmp_path: Path) -> Path:
 
 def test_stages_wire_the_shot_plan_into_take_two(lab, tmp_path):
     chain = stages(Paths(lab), 2, tmp_path / "run", voices=True, gate=True)
-    assert [s.name for s in chain] == ["continuity", "shot-plan", "voice-takes"]
+    assert [s.name for s in chain] == ["continuity", "critique", "shot-plan", "voice-takes"]
     plan = str(tmp_path / "run" / "shotplan.json")
-    assert plan in chain[1].argv and plan in chain[2].argv
-    assert chain[1].argv[4].endswith("episodes/ep02/script.json")
-    assert chain[0].gate and not chain[1].gate
+    assert plan in chain[2].argv and plan in chain[3].argv
+    assert chain[2].argv[4].endswith("episodes/ep02/script.json")
+    assert chain[0].gate and not chain[1].gate and not chain[2].gate
+
+
+def test_critique_reads_the_copione_with_rules_only_by_default(lab, tmp_path):
+    critique = stages(Paths(lab), 2, tmp_path, voices=False, gate=True)[1]
+    assert critique.cwd == lab / "red-pen" and critique.report == "critique.json"
+    assert critique.argv[5].endswith("episodes/ep02/copione.md")
+    assert ("--format", "copione") == critique.argv[6:8] and "--no-judge" in critique.argv
+    judged = stages(Paths(lab), 2, tmp_path, voices=False, gate=True, judge=True)[1]
+    assert "--no-judge" not in judged.argv
 
 
 def test_voices_are_opt_in_and_gate_can_be_lifted(lab, tmp_path):
     chain = stages(Paths(lab), 2, tmp_path, voices=False, gate=False)
-    assert [s.name for s in chain] == ["continuity", "shot-plan"]
+    assert [s.name for s in chain] == ["continuity", "critique", "shot-plan"]
     assert not chain[0].gate
 
 
@@ -74,4 +83,36 @@ def test_cli_targets_another_series(lab, tmp_path):
               runner=lambda s: seen.append(s.argv) or (0, ""))
     assert rc == 0
     assert seen[0][2].endswith("serie/low-signal")
-    assert "serie/low-signal/episodes/ep02/script.json" in seen[1][4]
+    assert "serie/low-signal/episodes/ep02/script.json" in seen[2][4]
+
+
+def test_cli_passes_judge_to_red_pen(lab, tmp_path):
+    seen = []
+    main(["run", "2", "--lab", str(lab), "--judge", "--runs", str(tmp_path / "r")],
+         runner=lambda s: seen.append(s.argv) or (0, ""))
+    assert "--no-judge" not in seen[1]
+
+
+def test_cli_serves_the_api_on_localhost(lab, tmp_path):
+    served = {}
+    rc = main(["serve", "--lab", str(lab), "--runs", str(tmp_path / "r")],
+              serve=lambda app, host, port: served.update(app=app, host=host, port=port))
+    assert rc == 0
+    assert (served["host"], served["port"]) == ("127.0.0.1", 8100)
+    assert served["app"].title == "Backlot"
+
+
+def test_run_ids_sort_by_time():
+    from backlot.run import timestamp
+
+    first, second = timestamp(), timestamp()
+    assert len(first) == len("20261225-101500-123456") and first <= second
+
+
+def test_gears_do_not_inherit_backlots_virtualenv(tmp_path, monkeypatch):
+    from backlot.run import gear_env
+
+    assert gear_env({"VIRTUAL_ENV": "/x/.venv", "PATH": "/bin"}) == {"PATH": "/bin"}
+    monkeypatch.setenv("VIRTUAL_ENV", "/somewhere/.venv")
+    code, out = subprocess_runner(Stage("env", tmp_path, ("sh", "-c", 'echo "[${VIRTUAL_ENV:-unset}]"'), "e.txt", True))
+    assert (code, out.strip()) == (0, "[unset]")

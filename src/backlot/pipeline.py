@@ -14,8 +14,15 @@ class Paths:
     def puntata(self) -> Path:
         return self.lab / "puntata"
 
+    @property
+    def episodes(self) -> Path:
+        return self.puntata / "serie" / self.series / "episodes"
+
     def script(self, n: int) -> Path:
-        return self.puntata / "serie" / self.series / "episodes" / f"ep{n:02d}" / "script.json"
+        return self.episodes / f"ep{n:02d}" / "script.json"
+
+    def copione(self, n: int) -> Path:
+        return self.episodes / f"ep{n:02d}" / "copione.md"
 
     def episode_dir(self, n: int) -> Path:
         matches = sorted((self.puntata / "episodi").glob(f"EP-{n:03d}_*"))
@@ -33,12 +40,19 @@ class Stage:
     gate: bool  # a failure stops the stages after it
 
 
-def stages(paths: Paths, n: int, run_dir: Path, *, voices: bool, gate: bool) -> list[Stage]:
+def critique(paths: Paths, n: int, *, judge: bool) -> Stage:
+    """Red Pen on the copione. Rules only unless judge: the LLM judge sends the script to a provider."""
+    argv = ("uv", "run", "--frozen", "redpen", "review", str(paths.copione(n)), "--format", "copione", "--json")
+    return Stage("critique", paths.lab / "red-pen", argv if judge else (*argv, "--no-judge"), "critique.json", False)
+
+
+def stages(paths: Paths, n: int, run_dir: Path, *, voices: bool, gate: bool, judge: bool = False) -> list[Stage]:
     ep = paths.episode_dir(n)
     plan = run_dir / "shotplan.json"
     chain = [
         Stage("continuity", paths.lab / "chekhov",
               ("node", "src/cli.ts", str(paths.puntata / "serie" / paths.series), "--json"), "continuity.json", gate),
+        critique(paths, n, judge=judge),
         Stage("shot-plan", paths.lab / "shot-caller",
               ("uv", "run", "--frozen", "shotcaller", str(paths.script(n)), "--shots", str(ep / "shot"),
                "--renders", str(ep / "render"), "--out", str(plan)), "shot-plan.txt", False),

@@ -1,9 +1,11 @@
 """Execute the stages, keep every report, and write one run summary."""
 
 import json
+import os
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from backlot.pipeline import Stage
@@ -19,12 +21,27 @@ class Outcome:
     report: str
 
 
+def gear_env(environ: Mapping[str, str] = os.environ) -> dict[str, str]:
+    """Each gear runs in its own uv project: Backlot's VIRTUAL_ENV would only make uv warn into the report."""
+    return {key: value for key, value in environ.items() if key != "VIRTUAL_ENV"}
+
+
 def subprocess_runner(stage: Stage) -> tuple[int, str]:
     try:
-        r = subprocess.run(list(stage.argv), cwd=stage.cwd, capture_output=True, text=True, timeout=STAGE_TIMEOUT_S, check=False)
+        r = subprocess.run(list(stage.argv), cwd=stage.cwd, capture_output=True, text=True, timeout=STAGE_TIMEOUT_S,
+                           check=False, env=gear_env())
     except (OSError, subprocess.SubprocessError) as error:
         return 127, f"{stage.name}: cannot run {stage.argv[0]}: {error}\n"
     return r.returncode, r.stdout + (f"\n--- stderr ---\n{r.stderr}" if r.stderr.strip() else "")
+
+
+def new_run_dir(runs: Path, n: int, run_id: str) -> Path:
+    return runs / f"ep{n:02d}" / run_id
+
+
+def timestamp() -> str:
+    """Run ids sort by time: 20261225-101500-123456."""
+    return datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 
 
 def execute(chain: list[Stage], run_dir: Path, runner: Runner = subprocess_runner) -> list[Outcome]:

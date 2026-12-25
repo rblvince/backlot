@@ -6,6 +6,11 @@
 !shot-caller/uv.lock
 !shot-caller/.python-version
 !shot-caller/src
+!red-pen/pyproject.toml
+!red-pen/uv.lock
+!red-pen/.python-version
+!red-pen/README.md
+!red-pen/src
 !backlot/pyproject.toml
 !backlot/uv.lock
 !backlot/.python-version
