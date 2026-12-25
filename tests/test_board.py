@@ -4,6 +4,7 @@ import pytest
 from conftest import make_episode, make_run
 
 from backlot.board import episode_status, list_episodes
+from backlot.choices import Choices, save_choices
 from backlot.pipeline import Paths
 
 
@@ -60,6 +61,7 @@ def test_a_finished_episode_has_no_next_step(series, tmp_path):
     runs = tmp_path / "runs"
     make_run(runs, 1, "20261225-090000",
              [("continuity", 0), ("critique", 0), ("shot-plan", 0), ("voice-takes", 0)])
+    save_choices(runs, 1, Choices(plan="20261225-090000"))
     assert episode_status(series, runs, 1).next_step is None
 
 

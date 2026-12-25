@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from backlot.choices import load_choices
 from backlot.history import RunSummary, list_runs
 from backlot.pipeline import Paths
 
@@ -44,7 +45,8 @@ def episode_status(paths: Paths, runs: Path, n: int) -> Episode:
     script = _read_script(paths, n)
     past = list_runs(runs, n)
     latest = past[0] if past else None
-    stages = (_script_stage(paths, n), *_chain_stages(latest), _render_stage(paths, n, script))
+    approved = load_choices(runs, n).plan
+    stages = (_script_stage(paths, n), *_chain_stages(latest, approved), _render_stage(paths, n, script))
     return Episode(number=n, title=str(script.get("title", f"Episode {n}")), stages=stages,
                    latest_run=latest.run_id if latest else None,
                    next_step=next((s.stage for s in stages if s.state != "done"), None))
@@ -64,9 +66,16 @@ def _script_stage(paths: Paths, n: int) -> StageStatus:
     return StageStatus(stage="script", state="partial", detail="script.json only, no copione.md")
 
 
-def _chain_stages(latest: RunSummary | None) -> list[StageStatus]:
+def _chain_stages(latest: RunSummary | None, approved_plan: str | None) -> list[StageStatus]:
     codes = {s.stage: s.code for s in latest.stages} if latest else {}
-    return [StageStatus(stage=name, state=_state(name, codes)) for name in CHAIN]
+    stages = [StageStatus(stage=name, state=_state(name, codes)) for name in CHAIN]
+    return [_awaiting_approval(s) if s.stage == "shot-plan" and s.state == "done" and latest
+            and latest.run_id != approved_plan else s for s in stages]
+
+
+def _awaiting_approval(stage: StageStatus) -> StageStatus:
+    """A plan is a proposal: the stage is done only once the author approves it."""
+    return stage.model_copy(update={"state": "partial", "detail": "waiting for your approval"})
 
 
 def _state(name: str, codes: dict[str, int | None]) -> State:

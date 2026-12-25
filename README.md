@@ -33,6 +33,14 @@ uv run pytest
 | GET | `/episodes/{n}/runs/{id}` · `/reports/{name}` | one run, and a report it wrote |
 | POST | `/episodes/{n}/runs` | start a run: `{"voices": false, "gate": true, "judge": false}`; `409` if one is going |
 | GET | `/runs/active` | the run in progress, or `null` |
+| GET · PUT | `/episodes/{n}/notes` · `/notes/{key}` | Red Pen's latest notes; keep or dismiss one: `{"decision": "keep" \| "dismiss" \| null}` |
+| GET · PUT | `/episodes/{n}/plan` · `/plan/approval` | the latest shot plan with its drift; approve it: `{"approved": true}` |
+| GET | `/episodes/{n}/takes` · `/takes/{wav}` | Take Two's takes per line, and each recording |
+| POST | `/episodes/{n}/takes/{line}/pick` | put a take in the cut: `{"take": 2}`; `409` if a run is going, `502` if Take Two fails |
+
+Choices are stored in `runs/epNN/choices.json`. A note keeps its decision across runs, since its key comes
+from its text; an approval belongs to the run that made the plan, so a new plan needs a new one. A done shot
+plan without approval shows as `partial` on the board.
 
 It has no authentication: keep it on localhost. Run ids and report names are checked before any path
 is built.

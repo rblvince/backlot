@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -57,7 +58,7 @@ def test_start_a_run_then_read_it(client, calls, tmp_path):
     assert client.get(f"/episodes/2/runs/{NOW}").json()["ok"] is True
     report = client.get(f"/episodes/2/runs/{NOW}/reports/critique.json")
     assert (report.status_code, report.text) == (200, "critique ok")
-    assert client.get("/episodes/2").json()["next_step"] == "voice-takes"
+    assert client.get("/episodes/2").json()["next_step"] == "shot-plan"  # the plan waits for approval
     assert client.get("/runs/active").json() is None
 
 
@@ -110,3 +111,81 @@ def test_episode_without_puntata_folder_cannot_run(lab, tmp_path):
     assert client.get("/episodes/2").json()["stages"][-1]["detail"] == "no Puntata folder"
     assert client.post("/episodes/2/runs", json={}).status_code == 404
     assert client.get("/runs/active").json() is None
+
+
+# --- human choices: notes, plan, takes ---
+
+def critique_run(tmp_path: Path, run_id: str = "20261224-090000") -> None:
+    from test_choices import CRITIQUE, PLAN, run_with
+    run_with(tmp_path / "runs", run_id, critique=CRITIQUE, plan=PLAN)
+
+
+def test_notes_are_listed_and_triaged(client, tmp_path):
+    critique_run(tmp_path)
+    notes = client.get("/episodes/2/notes").json()
+    assert notes["run_id"] == "20261224-090000" and len(notes["notes"]) == 2
+    key = notes["notes"][0]["key"]
+    after = client.put(f"/episodes/2/notes/{key}", json={"decision": "dismiss"}).json()
+    assert after["notes"][0]["decision"] == "dismiss"
+    cleared = client.put(f"/episodes/2/notes/{key}", json={"decision": None}).json()
+    assert cleared["notes"][0]["decision"] is None
+
+
+def test_triaging_an_unknown_note_or_with_a_bad_decision_fails(client, tmp_path):
+    critique_run(tmp_path)
+    assert client.put("/episodes/2/notes/nope", json={"decision": "keep"}).status_code == 404
+    key = client.get("/episodes/2/notes").json()["notes"][0]["key"]
+    assert client.put(f"/episodes/2/notes/{key}", json={"decision": "maybe"}).status_code == 422
+
+
+def test_the_plan_is_approved_and_the_board_moves_on(client, tmp_path):
+    critique_run(tmp_path)
+    assert client.get("/episodes/2/plan").json()["approved"] is False
+    shot_plan = next(s for s in client.get("/episodes/2").json()["stages"] if s["stage"] == "shot-plan")
+    assert (shot_plan["state"], shot_plan["detail"]) == ("partial", "waiting for your approval")
+    assert client.put("/episodes/2/plan/approval", json={"approved": True}).json()["approved"] is True
+    shot_plan = next(s for s in client.get("/episodes/2").json()["stages"] if s["stage"] == "shot-plan")
+    assert shot_plan["state"] == "done"
+    assert client.put("/episodes/2/plan/approval", json={"approved": False}).json()["approved"] is False
+
+
+def test_approving_with_no_plan_is_a_conflict(client):
+    assert client.put("/episodes/2/plan/approval", json={"approved": True}).status_code == 409
+
+
+def make_takes(lab: Path) -> Path:
+    takes = lab / "puntata" / "episodi" / "EP-002_tuesday" / "audio" / "takes"
+    takes.mkdir(parents=True)
+    entries = [{"line": "S01-B01", "n": n, "speed": 1.0, "seconds": 1.5, "wav": f"S01-B01_t{n}.wav", "fits": True}
+               for n in (1, 2)]
+    (takes / "takes.json").write_text(json.dumps(entries), encoding="utf-8")
+    for entry in entries:
+        (takes / entry["wav"]).write_bytes(b"RIFF....WAVE")
+    return takes
+
+
+def test_takes_are_listed_played_and_picked(client, lab, calls):
+    make_takes(lab)
+    assert [t["n"] for t in client.get("/episodes/2/takes").json()] == [1, 2]
+    audio = client.get("/episodes/2/takes/S01-B01_t2.wav")
+    assert audio.status_code == 200 and audio.headers["content-type"] == "audio/wav"
+    assert client.get("/episodes/2/takes/takes.json").status_code == 404
+    picked = client.post("/episodes/2/takes/S01-B01/pick", json={"take": 2}).json()
+    assert [t["picked"] for t in picked] == [False, True]
+    assert calls[-1].argv[4:7] == ("pick", str(lab / "puntata" / "episodi" / "EP-002_tuesday"), "S01-B01")
+    assert calls[-1].argv[7] == "2"
+
+
+def test_picking_a_take_that_does_not_exist_is_404(client, lab, calls):
+    make_takes(lab)
+    assert client.post("/episodes/2/takes/S01-B01/pick", json={"take": 9}).status_code == 404
+    assert calls == []
+
+
+def test_a_failed_pick_is_reported_and_not_recorded(lab, tmp_path):
+    make_takes(lab)
+    failing = TestClient(create_app(Paths(lab), tmp_path / "runs", runner=lambda stage: (1, "lipsync broke"),
+                                    clock=fixed_clock))
+    response = failing.post("/episodes/2/takes/S01-B01/pick", json={"take": 1})
+    assert response.status_code == 502 and "lipsync broke" in response.json()["detail"]
+    assert all(not t["picked"] for t in failing.get("/episodes/2/takes").json())

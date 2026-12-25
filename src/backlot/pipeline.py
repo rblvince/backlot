@@ -63,3 +63,10 @@ def stages(paths: Paths, n: int, run_dir: Path, *, voices: bool, gate: bool, jud
                             "--config", str(paths.puntata / "engine" / "config.locale.json")),
                            "voice-takes.txt", True))
     return chain
+
+
+def pick_take(paths: Paths, n: int, line: str, take: int) -> Stage:
+    """Take Two copies the chosen take into Puntata's audio folder and redoes the mouth cues."""
+    return Stage("pick-take", paths.lab / "take-two",
+                 ("uv", "run", "--frozen", "taketwo", "pick", str(paths.episode_dir(n)), line, str(take),
+                  "--config", str(paths.puntata / "engine" / "config.locale.json")), "pick-take.txt", True)

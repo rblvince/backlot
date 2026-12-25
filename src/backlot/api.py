@@ -8,12 +8,26 @@ from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
-from fastapi.responses import PlainTextResponse
-from pydantic import BaseModel, ConfigDict
+from fastapi.responses import FileResponse, PlainTextResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from backlot.board import Episode, episode_status, list_episodes
+from backlot.choices import (
+    Choices,
+    Decision,
+    NotesView,
+    PlanView,
+    TakesNotFound,
+    TakeView,
+    latest_notes,
+    latest_plan,
+    load_choices,
+    read_takes,
+    save_choices,
+    take_file,
+)
 from backlot.history import RunNotFound, RunSummary, list_runs, read_report, read_run
-from backlot.pipeline import Paths, Stage, stages
+from backlot.pipeline import Paths, Stage, pick_take, stages
 from backlot.run import Runner, execute, new_run_dir, subprocess_runner, timestamp
 
 
@@ -22,6 +36,21 @@ class RunRequest(BaseModel):
     voices: bool = False  # Take Two records takes locally: minutes
     gate: bool = True  # continuity errors stop the run
     judge: bool = False  # Red Pen's LLM judge sends the copione to a provider
+
+
+class NoteDecision(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    decision: Decision | None
+
+
+class PlanApproval(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    approved: bool
+
+
+class TakePick(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    take: int = Field(ge=1)
 
 
 class ActiveRun(BaseModel):
@@ -114,6 +143,73 @@ def create_app(paths: Paths, runs: Path, runner: Runner = subprocess_runner,
             raise HTTPException(404, str(error)) from error
         background.add_task(_run_then_release, chain, run_dir, runner, slot)
         return ActiveRun(episode=n, run_id=run_id)
+
+    @app.get("/episodes/{n}/notes")
+    def notes(n: int) -> NotesView:
+        episode_or_404(n)
+        return latest_notes(runs, n)
+
+    @app.put("/episodes/{n}/notes/{key}")
+    def triage(n: int, key: str, request: NoteDecision) -> NotesView:
+        episode_or_404(n)
+        if key not in {note.key for note in latest_notes(runs, n).notes}:
+            raise HTTPException(404, f"no note {key!r} in the latest critique")
+        choices = load_choices(runs, n)
+        decisions = {k: v for k, v in choices.notes.items() if k != key}
+        if request.decision is not None:
+            decisions[key] = request.decision
+        save_choices(runs, n, choices.model_copy(update={"notes": decisions}))
+        return latest_notes(runs, n)
+
+    @app.get("/episodes/{n}/plan")
+    def plan(n: int) -> PlanView:
+        episode_or_404(n)
+        return latest_plan(runs, n)
+
+    @app.put("/episodes/{n}/plan/approval")
+    def approve(n: int, request: PlanApproval) -> PlanView:
+        episode_or_404(n)
+        current = latest_plan(runs, n)
+        if current.run_id is None:
+            raise HTTPException(409, "no shot plan to approve: run the chain first")
+        choices = load_choices(runs, n)
+        save_choices(runs, n, choices.model_copy(update={"plan": current.run_id if request.approved else None}))
+        return latest_plan(runs, n)
+
+    def episode_dir_or_404(n: int) -> Path:
+        episode_or_404(n)
+        try:
+            return paths.episode_dir(n)
+        except FileNotFoundError as error:
+            raise HTTPException(404, str(error)) from error
+
+    @app.get("/episodes/{n}/takes")
+    def takes(n: int) -> list[TakeView]:
+        return read_takes(episode_dir_or_404(n), load_choices(runs, n))
+
+    @app.get("/episodes/{n}/takes/{name}")
+    def take_audio(n: int, name: str) -> FileResponse:
+        try:
+            return FileResponse(take_file(episode_dir_or_404(n), name), media_type="audio/wav")
+        except TakesNotFound as error:
+            raise HTTPException(404, str(error)) from error
+
+    @app.post("/episodes/{n}/takes/{line}/pick")
+    def pick(n: int, line: str, request: TakePick) -> list[TakeView]:
+        folder = episode_dir_or_404(n)
+        if not any(t.line == line and t.n == request.take for t in read_takes(folder, Choices())):
+            raise HTTPException(404, f"no take {request.take} for {line}")
+        if not slot.claim(n, clock()):
+            raise HTTPException(409, f"a run is already going: {slot.active}")
+        try:
+            code, output = runner(pick_take(paths, n, line, request.take))
+        finally:
+            slot.release()
+        if code != 0:
+            raise HTTPException(502, f"Take Two could not pick the take: {output[-2000:]}")
+        choices = load_choices(runs, n)
+        save_choices(runs, n, choices.model_copy(update={"takes": {**choices.takes, line: request.take}}))
+        return read_takes(folder, load_choices(runs, n))
 
     return app
 
